@@ -10,6 +10,8 @@ For the implementation walkthrough, read [code explanation.md](code%20explanatio
 
 ## Run
 
+For the current decision rules and storage locations, see [caching decisions and mocks.md](caching%20decisions%20and%20mocks.md). It identifies the mock implementations, their call sites, the TTL formula and where products, policies and observations live.
+
 Requires Docker Desktop with Linux containers and Docker Compose v2. Local Go commands require Go 1.26+; the container build pins Go 1.27.1. Ports 5432, 6379, 8080–8082 and 9090 must be available.
 
 If port 8080 is occupied, set `APP_PORT=18080` in `.env` and use `http://localhost:18080` for host requests. Internal container URLs stay unchanged. This workspace's local `.env` uses 18080 to avoid an existing listener.
