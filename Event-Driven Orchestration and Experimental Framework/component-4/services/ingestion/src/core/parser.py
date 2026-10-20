@@ -150,6 +150,8 @@ class DocumentParser:
                 base_urls.append(base_path)
 
         doc_hash = cls.compute_document_hash(raw_content)
+        from datetime import datetime, timezone
+        now_iso = datetime.now(timezone.utc).isoformat()
 
         metadata = DocumentMetadata(
             document_id=doc_hash,
@@ -162,6 +164,11 @@ class DocumentParser:
             base_urls=base_urls,
             filename=filename,
             file_size_bytes=len(raw_content),
+            document_name=filename or title,
+            endpoint_count=0,
+            content_hash=doc_hash,
+            created_at=now_iso,
+            updated_at=now_iso,
         )
 
         return metadata, spec

@@ -26,6 +26,7 @@ import {
 import { LoadingSpinner } from "../common/LoadingSpinner.js";
 import { ErrorState } from "../common/ErrorState.js";
 import { ConfirmationModal } from "../common/ConfirmationModal.js";
+import type { EventFeatureVector } from "./FeatureStoreView.js";
 
 export interface EventDetailsModalProps {
   isOpen: boolean;
@@ -59,8 +60,65 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
   const [deleteErrorMessage, setDeleteErrorMessage] = useState<string | null>(null);
 
+  // Feature Engineering (Part 4.5) state
+  const [featureVector, setFeatureVector] = useState<EventFeatureVector | null>(null);
+  const [isGeneratingFeatures, setIsGeneratingFeatures] = useState<boolean>(false);
+  const [featureError, setFeatureError] = useState<string | null>(null);
+  const [showFeatureJson, setShowFeatureJson] = useState<boolean>(false);
+
   const modalRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  const handleGenerateFeatures = async () => {
+    if (!event) return;
+    setIsGeneratingFeatures(true);
+    setFeatureError(null);
+
+    const payload = {
+      event: {
+        eventId: event.eventId,
+        eventName: event.eventName,
+        eventType: event.eventType,
+        description: event.description,
+        expectedLoad: event.expectedLoad,
+        startTime: event.startTime,
+        endTime: event.endTime,
+        prewarmWindowMinutes: event.prewarmWindowMinutes,
+        keywords: [event.eventName, event.eventType, "portal", "api"],
+        limit: 10,
+      },
+      referenceTime: new Date().toISOString(),
+    };
+
+    try {
+      let res = await fetch("/api/docs/event-context/features", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        res = await fetch("http://localhost:8001/api/v1/event-context/features", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify(payload),
+        });
+      }
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.detail || errData.message || `HTTP ${res.status}`);
+      }
+
+      const data = await res.json();
+      setFeatureVector(data);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setFeatureError(`Feature generation failed: ${msg}. Verify Python service is running on port 8001.`);
+    } finally {
+      setIsGeneratingFeatures(false);
+    }
+  };
 
   /**
    * Fetches fresh event details from GET /api/events/:eventId
@@ -390,6 +448,100 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({
                       <p className="description-empty">No detailed description was provided.</p>
                     )}
                   </div>
+                </section>
+
+                {/* AI Feature Engineering (Part 4.5) */}
+                <section className="details-section" aria-labelledby="section-features">
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" }}>
+                    <h3 id="section-features" className="details-section-heading" style={{ margin: 0 }}>
+                      AI Feature Engineering (Part 4.5)
+                    </h3>
+                    {event.status !== "CANCELLED" && (
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={handleGenerateFeatures}
+                        disabled={isGeneratingFeatures}
+                        style={{ fontSize: "11px", padding: "3px 10px", fontWeight: 600 }}
+                      >
+                        {isGeneratingFeatures ? "Extracting..." : "⚡ Extract Feature Vector"}
+                      </button>
+                    )}
+                  </div>
+
+                  {featureError && (
+                    <div style={{ padding: "0.5rem 0.75rem", background: "#fee2e2", color: "#991b1b", borderRadius: "6px", fontSize: "12px", marginBottom: "0.5rem" }}>
+                      {featureError}
+                    </div>
+                  )}
+
+                  {featureVector ? (
+                    <div style={{ background: "var(--bg-app)", padding: "0.85rem", borderRadius: "6px", border: "1px solid var(--border-subtle)" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" }}>
+                        <span style={{ fontSize: "11px", fontFamily: "monospace", fontWeight: 700 }}>
+                          {featureVector.featureId} (v{featureVector.provenance.featureSchemaVersion})
+                        </span>
+                        <span style={{
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          padding: "2px 6px",
+                          borderRadius: "4px",
+                          background: featureVector.eventFeatures.temporalStatus === "UPCOMING" ? "#eff6ff" : "#ecfdf5",
+                          color: featureVector.eventFeatures.temporalStatus === "UPCOMING" ? "#1e40af" : "#065f46"
+                        }}>
+                          {featureVector.eventFeatures.temporalStatus}
+                        </span>
+                      </div>
+
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "0.5rem", marginBottom: "0.5rem", fontSize: "12px" }}>
+                        <div style={{ background: "var(--bg-card)", padding: "0.4rem", borderRadius: "4px", textAlign: "center" }}>
+                          <span style={{ color: "var(--text-muted)", fontSize: "10px", display: "block" }}>TIME UNTIL EVENT</span>
+                          <strong>{featureVector.eventFeatures.timeUntilEventSeconds !== null ? `${Math.round(featureVector.eventFeatures.timeUntilEventSeconds)}s` : "0s"}</strong>
+                        </div>
+                        <div style={{ background: "var(--bg-card)", padding: "0.4rem", borderRadius: "4px", textAlign: "center" }}>
+                          <span style={{ color: "var(--text-muted)", fontSize: "10px", display: "block" }}>AFFECTED ENDPOINTS</span>
+                          <strong style={{ color: "#10b981" }}>{featureVector.serviceFeatures.affectedEndpointCount} endpoint(s)</strong>
+                        </div>
+                        <div style={{ background: "var(--bg-card)", padding: "0.4rem", borderRadius: "4px", textAlign: "center" }}>
+                          <span style={{ color: "var(--text-muted)", fontSize: "10px", display: "block" }}>MEAN RETRIEVAL SCORE</span>
+                          <strong style={{ color: "#2563eb" }}>{featureVector.retrievalFeatures.meanSelectedEndpointRelevanceScore ?? "N/A"}</strong>
+                        </div>
+                      </div>
+
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "0.5rem" }}>
+                        <span style={{ fontSize: "11px", color: "#059669", fontWeight: 600 }}>
+                          ✓ Validated for Component 3 (RL Engine)
+                        </span>
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          onClick={() => setShowFeatureJson(!showFeatureJson)}
+                          style={{ fontSize: "11px", padding: "2px 8px" }}
+                        >
+                          {showFeatureJson ? "Hide JSON" : "View Feature JSON"}
+                        </button>
+                      </div>
+
+                      {showFeatureJson && (
+                        <pre style={{
+                          background: "#0f172a",
+                          color: "#f8fafc",
+                          padding: "0.5rem",
+                          borderRadius: "4px",
+                          fontSize: "11px",
+                          overflowX: "auto",
+                          marginTop: "0.5rem",
+                          maxHeight: "180px"
+                        }}>
+                          {JSON.stringify(featureVector, null, 2)}
+                        </pre>
+                      )}
+                    </div>
+                  ) : (
+                    <p style={{ fontSize: "12px", color: "var(--text-muted)", margin: 0 }}>
+                      Generate normalized context features from this scheduled event and retrieved API documentation to feed into Component 3 cache prewarming heuristics.
+                    </p>
+                  )}
                 </section>
 
                 {/* System Audit Information */}

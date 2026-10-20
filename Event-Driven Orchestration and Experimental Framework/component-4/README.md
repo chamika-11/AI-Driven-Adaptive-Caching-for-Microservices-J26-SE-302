@@ -223,14 +223,16 @@ Tests use [Vitest](https://vitest.dev/).
 
 ---
 
-## What's Next
+---
 
-This scaffold covers **Phase 1.1** only. Upcoming phases include:
+## Part 4 — API Ingestion, Knowledge Repository, Retrieval, Event Intelligence & Feature Engineering
 
-- Event Management API and MongoDB integration
-- Calendar ingestion and validation
-- API Knowledge Repository
-- RAG-based Event Intelligence
-- Event Scheduler and prewarm-window detection
-- Feature Engineering Pipeline
-- Component 3 integration
+Component 4 includes a dedicated Python FastAPI service in `services/ingestion/` (`http://localhost:8001`):
+
+- **Part 4.1 — API Documentation Ingestion:** Uploads, validates, and normalizes OpenAPI 3.x and Swagger 2.0 specifications with SSRF protection and deterministic SHA-256 content hashing.
+- **Part 4.2 — API Knowledge Repository:** Persistent, searchable metadata repository separating storage from parsing, with bounded pagination, duplicate content prevention, atomic updates, and MongoDB/In-Memory adapters.
+- **Part 4.3 — Event-Aware Retrieval Pipeline:** Deterministic, keyword-weighted baseline ranking pipeline (`POST /api/v1/endpoints/retrieve`) matching scheduled event contexts to normalized API endpoints with grounded match evidence and tie-breaking.
+- **Part 4.4 — RAG-Based Event Intelligence:** LLM provider abstraction and strict evidence-grounded reasoning pipeline (`POST /api/v1/event-intelligence/analyze`) that evaluates scheduled business events against retrieved API endpoint metadata with referential verification and hallucination rejection.
+- **Part 4.5 — Event Context Generation & Feature Engineering:** Deterministic, versioned feature engineering engine (`POST /api/v1/event-context/features`) that maps scheduled event temporal attributes and verified Part 4.4 impact assessments into a strict, validated `EventFeatureVector` (version `1.0.0`) for downstream consumption by Component 3.
+
+See [services/ingestion/README.md](services/ingestion/README.md) for full endpoint specifications, ranking algorithms, LLM configuration, feature schemas, and curl examples.

@@ -12,6 +12,7 @@ import { type NavTab } from "./components/layout/Sidebar.js";
 import { DashboardPage } from "./pages/DashboardPage.js";
 import { PlaceholderView } from "./components/dashboard/PlaceholderView.js";
 import { ApiDocIngestionView } from "./components/dashboard/ApiDocIngestionView.js";
+import { FeatureStoreView } from "./components/dashboard/FeatureStoreView.js";
 import { getSystemReadiness } from "./services/events.service.js";
 
 export function App() {
@@ -80,6 +81,11 @@ export function App() {
           title: "Scheduled Business Events",
           subtitle: "Temporal event catalogue & microservice impact windows",
         };
+      case "features":
+        return {
+          title: "Event Feature Store",
+          subtitle: "Part 4.5 • Context-Aware Feature Vectors for Component 3 (RL Engine)",
+        };
       case "api-docs":
         return {
           title: "API Documentation",
@@ -112,6 +118,8 @@ export function App() {
     >
       {activeTab === "dashboard" || activeTab === "events" ? (
         <DashboardPage refreshTrigger={refreshTrigger} />
+      ) : activeTab === "features" ? (
+        <FeatureStoreView onBackToDashboard={() => setActiveTab("dashboard")} />
       ) : activeTab === "api-docs" ? (
         <ApiDocIngestionView onBackToDashboard={() => setActiveTab("dashboard")} />
       ) : (

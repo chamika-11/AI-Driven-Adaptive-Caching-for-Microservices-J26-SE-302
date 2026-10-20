@@ -278,6 +278,8 @@ class EndpointNormalizer:
                         responses=responses,
                         source_file=metadata.filename,
                         extracted_at=extracted_at,
+                        created_at=extracted_at,
+                        updated_at=extracted_at,
                     )
                 )
 
