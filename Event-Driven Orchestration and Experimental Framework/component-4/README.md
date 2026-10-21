@@ -236,3 +236,42 @@ Component 4 includes a dedicated Python FastAPI service in `services/ingestion/`
 - **Part 4.5 — Event Context Generation & Feature Engineering:** Deterministic, versioned feature engineering engine (`POST /api/v1/event-context/features`) that maps scheduled event temporal attributes and verified Part 4.4 impact assessments into a strict, validated `EventFeatureVector` (version `1.0.0`) for downstream consumption by Component 3.
 
 See [services/ingestion/README.md](services/ingestion/README.md) for full endpoint specifications, ranking algorithms, LLM configuration, feature schemas, and curl examples.
+
+---
+
+## Automatic Event Prewarm Readiness Workflow & Live Scheduler
+
+Component 4 implements an autonomous background scheduler and prewarm readiness engine that detects when scheduled business events enter their prewarming window, executes the Component 4 intelligence pipeline, and outputs a validated **Event Prewarm Readiness Report** marked **`READY FOR DOWNSTREAM CONSUMPTION`** (without claiming cache has been preloaded).
+
+### 1. Trigger-Time Calculation Formula
+$$\text{triggerTime} = \text{startTime} - (\text{prewarmWindowMinutes} \times 60,000\text{ ms})$$
+- Calculated in strict UTC across all timezones.
+- Example: Event starting at `09:00:00` with `prewarmWindowMinutes = 30` triggers at `08:30:00`.
+
+### 2. Autonomous Background Scheduler
+- Integrated in Node.js API startup (`apps/api/src/server.ts`).
+- Configurable interval: `PREWARM_SCHEDULER_INTERVAL_MS` (default: `15000` ms / 15 seconds).
+- Atomic claim mechanism on MongoDB Atlas prevents duplicate processing across polling ticks and competing worker processes.
+- Startup catch-up sweep: Discovers and processes any events that became due while the application was offline.
+- Stale lock recovery: Automatically reclaims in-flight analyses stuck beyond `PREWARM_STALE_LOCK_TIMEOUT_MS` (default: 2 minutes).
+- Non-blocking asynchronous execution preserving normal HTTP responsiveness.
+
+### 3. API Endpoints
+- `GET /api/events/:eventId/readiness`: Detailed prewarm readiness report for an event.
+- `GET /api/events/:eventId/prewarm-status`: Trigger calculation and current readiness status.
+- `POST /api/events/:eventId/trigger-prewarm`: On-demand manual trigger for troubleshooting or viva demonstration.
+- `GET /api/prewarm/reports`: Paginated list of recent readiness reports (`page`, `limit`, `status`).
+
+### 4. Reproducible Viva Demonstration Steps
+1. Open the dashboard at `http://localhost:5173`.
+2. In the **Event Prewarm Readiness & Automated Scheduler** panel:
+   - Click **"+ Quick Viva Demo Event (5m / 2m window)"**.
+   - An event named `"Final Examination"` will be created starting in 5 minutes with a 2-minute prewarm window.
+   - The calculated trigger time will display as `3 minutes from now`.
+3. Observe the scheduler automatically claim the event at the trigger time, execute the RAG analysis and Part 4.5 feature engineering, and transition the status badge to **`✓ READY`**.
+4. Click **"👁 View Report"** to inspect:
+   - Verified affected microservices and endpoints with HTTP methods, paths, and grounding evidence.
+   - Grounded RAG reasoning and domain limitations.
+   - The validated `EventFeatureVector` (version `1.0.0`) in structured or raw JSON format.
+   - Clear banner stating **`READY FOR DOWNSTREAM CONSUMPTION`** for Component 3 (RL Adaptive Caching Decision Engine).
+5. For instant demonstration without waiting 3 minutes: Click **"⚡ Run Prewarm"** to trigger the exact same pipeline immediately.

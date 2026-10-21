@@ -21,16 +21,19 @@ import {
   disconnectFromDatabase,
   buildMongoOptionsFromConfig,
 } from "./infrastructure/database/index.js";
+import { PrewarmScheduler } from "./scheduler/index.js";
 
 export interface ServerInstance {
   server: http.Server;
   config: ApiConfig;
+  scheduler?: PrewarmScheduler;
   shutdown: (signal?: string) => Promise<void>;
 }
 
 export interface ShutdownOptions {
   timeoutMs?: number;
   onExit?: (code: number) => void;
+  scheduler?: PrewarmScheduler;
 }
 
 export interface ServerStartupOptions {
@@ -39,6 +42,8 @@ export interface ServerStartupOptions {
   connectDb?: (config: ApiConfig) => Promise<unknown>;
   disconnectDb?: () => Promise<void>;
   registerSignals?: boolean;
+  enableScheduler?: boolean;
+  scheduler?: PrewarmScheduler;
 }
 
 /**
@@ -52,6 +57,7 @@ export function createGracefulShutdownHandler(
 ): (signal?: string) => Promise<void> {
   const timeoutMs = options.timeoutMs ?? 10000;
   const exitFn = options.onExit ?? ((code) => process.exit(code));
+  const scheduler = options.scheduler;
   let isShuttingDown = false;
 
   return async (signal: string = "SIGTERM"): Promise<void> => {
@@ -76,6 +82,15 @@ export function createGracefulShutdownHandler(
     }
 
     try {
+      // Step 0: Stop background scheduler cleanly
+      if (scheduler) {
+        try {
+          scheduler.stop();
+        } catch (schedErr) {
+          console.error(`[Shutdown] Error stopping prewarm scheduler: ${schedErr}`);
+        }
+      }
+
       // Step 1: Stop accepting new HTTP connections and drain in-flight requests
       await new Promise<void>((resolve, reject) => {
         server.close((err) => {
@@ -111,7 +126,8 @@ let signalsRegistered = false;
  *   1. Load and validate environment configuration.
  *   2. Establish MongoDB Atlas connection.
  *   3. Start listening for HTTP requests on configured host & port.
- *   4. Register SIGINT & SIGTERM graceful shutdown hooks.
+ *   4. Start background prewarm scheduler (if enabled).
+ *   5. Register SIGINT & SIGTERM graceful shutdown hooks.
  */
 export async function startServer(
   options: ServerStartupOptions = {}
@@ -146,9 +162,26 @@ export async function startServer(
       });
     });
 
-    // Step 4: Register graceful shutdown handler
+    // Step 4: Start background prewarm scheduler if enabled
+    let scheduler: PrewarmScheduler | undefined = options.scheduler;
+    const shouldStartScheduler =
+      options.enableScheduler ??
+      (config.PREWARM_SCHEDULER_ENABLED && config.NODE_ENV !== "test");
+
+    if (shouldStartScheduler) {
+      if (!scheduler) {
+        scheduler = new PrewarmScheduler({
+          intervalMs: config.PREWARM_SCHEDULER_INTERVAL_MS,
+          enabled: true,
+        });
+      }
+      scheduler.start();
+    }
+
+    // Step 5: Register graceful shutdown handler
     const shutdownHandler = createGracefulShutdownHandler(server, disconnectFn, {
       timeoutMs: config.GRACEFUL_SHUTDOWN_TIMEOUT_MS,
+      scheduler,
     });
 
     const shouldRegisterSignals = options.registerSignals ?? (config.NODE_ENV !== "test");
@@ -165,6 +198,7 @@ export async function startServer(
     return {
       server,
       config,
+      scheduler,
       shutdown: shutdownHandler,
     };
   } catch (error: unknown) {

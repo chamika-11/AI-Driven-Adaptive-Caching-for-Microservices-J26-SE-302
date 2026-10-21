@@ -26,6 +26,7 @@ import { LoadingSpinner } from "../components/common/LoadingSpinner.js";
 import { ErrorState } from "../components/common/ErrorState.js";
 import { EventFormModal } from "../components/dashboard/EventFormModal.js";
 import { EventDetailsModal } from "../components/dashboard/EventDetailsModal.js";
+import { PrewarmReadinessSection } from "../components/dashboard/PrewarmReadinessSection.js";
 
 interface DashboardPageProps {
   refreshTrigger: number;
@@ -261,7 +262,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       {/* 1. Summary Cards Section */}
       <SummaryCards counts={counts} isLoading={isLoading} />
 
-      {/* 2. Controls & Filter Section */}
+      {/* 2. Automated Event Prewarm Readiness Section (Viva Core Workflow) */}
+      <PrewarmReadinessSection refreshTrigger={refreshTrigger} />
+
+      {/* 3. Controls & Filter Section */}
       <section className="dashboard-content-panel">
         <div className="panel-header-row">
           <div>

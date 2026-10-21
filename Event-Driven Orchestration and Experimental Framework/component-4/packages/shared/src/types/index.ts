@@ -7,3 +7,4 @@
  */
 
 export * from "./event.types.js";
+export * from "./prewarm.types.js";

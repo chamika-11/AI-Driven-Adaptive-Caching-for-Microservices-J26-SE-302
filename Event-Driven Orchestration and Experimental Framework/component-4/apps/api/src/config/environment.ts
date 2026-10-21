@@ -90,6 +90,46 @@ export const EnvironmentSchema = z.object({
     .int()
     .positive()
     .default(10000), // 10s shutdown grace period
+
+  // Prewarm Scheduler & Pipeline Configuration
+  PREWARM_SCHEDULER_ENABLED: z
+    .union([z.boolean(), z.string()])
+    .optional()
+    .transform((val) => {
+      if (typeof val === "boolean") return val;
+      if (val === undefined || val === "") return true;
+      return val.toLowerCase() === "true" || val === "1";
+    })
+    .pipe(z.boolean())
+    .default(true),
+
+  PREWARM_SCHEDULER_INTERVAL_MS: z.coerce
+    .number()
+    .int()
+    .min(500, "PREWARM_SCHEDULER_INTERVAL_MS must be at least 500ms")
+    .default(15000), // 15 seconds polling interval default
+
+  PREWARM_STALE_LOCK_TIMEOUT_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(120000), // 2 minutes before recovering stuck in-flight claims
+
+  PREWARM_MAX_RETRIES: z.coerce
+    .number()
+    .int()
+    .nonnegative()
+    .default(3),
+
+  PREWARM_RETRY_BACKOFF_MS: z.coerce
+    .number()
+    .int()
+    .nonnegative()
+    .default(30000), // 30 seconds backoff between retries
+
+  INGESTION_SERVICE_URL: z
+    .string()
+    .default("http://127.0.0.1:8001"),
 });
 
 export type ApiConfig = z.infer<typeof EnvironmentSchema>;

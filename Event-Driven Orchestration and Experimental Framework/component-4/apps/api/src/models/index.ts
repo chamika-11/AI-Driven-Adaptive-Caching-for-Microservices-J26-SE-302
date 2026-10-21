@@ -3,3 +3,4 @@
  */
 
 export * from "./event.model.js";
+export * from "./prewarm-report.model.js";

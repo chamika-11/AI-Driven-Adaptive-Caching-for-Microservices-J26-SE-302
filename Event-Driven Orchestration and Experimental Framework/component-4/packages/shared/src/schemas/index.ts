@@ -6,3 +6,4 @@
  */
 
 export * from "./event.schema.js";
+export * from "./prewarm.schema.js";

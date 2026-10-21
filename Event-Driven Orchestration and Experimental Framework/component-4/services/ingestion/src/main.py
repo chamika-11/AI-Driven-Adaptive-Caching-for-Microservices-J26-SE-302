@@ -24,7 +24,7 @@ logger = logging.getLogger("ingestion-service")
 START_TIME = time.time()
 
 app = FastAPI(
-    title="Component 4 — API Documentation Ingestion Service",
+    title=" API Documentation Ingestion Service",
     description=(
         "Ingests OpenAPI 3.x and Swagger 2.0 specifications, validates structural contracts, "
         "and extracts normalized service endpoints for event intelligence and downstream adaptive caching."
