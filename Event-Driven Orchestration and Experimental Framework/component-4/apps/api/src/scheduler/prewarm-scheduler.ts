@@ -170,7 +170,7 @@ export class PrewarmScheduler {
             result.claimed++;
             result.success++;
             this.logger.info(
-              `[PrewarmScheduler] ✓ Prewarm readiness generated for "${event.eventName}" (ID: ${event.eventId}) [Status: ${processRes.report.processingStatus}].`
+              `[PrewarmScheduler] ✓ Prewarm readiness & Plan generated for "${event.eventName}" (ID: ${event.eventId}) [Plan: ${processRes.plan?.planId || "N/A"}, Downstream: ${processRes.plan?.executionStatus || "N/A"}].`
             );
           } else {
             if (processRes.reason === "ALREADY_COMPLETED") {

@@ -1,0 +1,97 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "University Student Information & Results Service",
+    "version": "2.1.0",
+    "description": "Core university microservice handling student grade publishing, transcripts, course registration, and academic results."
+  },
+  "servers": [
+    { "url": "https://api.university.edu/v1" }
+  ],
+  "paths": {
+    "/results/semester-grades": {
+      "get": {
+        "operationId": "getSemesterResults",
+        "summary": "Retrieve student semester examination results and grade breakdown",
+        "description": "Returns verified examination results, module grades, GPA, and pass status for undergraduate students during results release.",
+        "tags": ["Examinations", "Results", "Grades"],
+        "parameters": [
+          {
+            "name": "semester",
+            "in": "query",
+            "required": true,
+            "description": "Academic semester (e.g. 2026-S1)",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "faculty",
+            "in": "query",
+            "required": false,
+            "description": "Faculty filter (e.g. Computing, Engineering)",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Results successfully retrieved"
+          }
+        }
+      }
+    },
+    "/results/transcripts": {
+      "get": {
+        "operationId": "getStudentTranscript",
+        "summary": "Fetch official academic transcript and cumulative GPA summary",
+        "description": "Retrieves comprehensive historical transcript grades and degree completion progress.",
+        "tags": ["Examinations", "Transcripts"],
+        "parameters": [
+          {
+            "name": "studentId",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Transcript payload returned"
+          }
+        }
+      }
+    },
+    "/courses/registration/modules": {
+      "get": {
+        "operationId": "getAvailableModules",
+        "summary": "List available modules and elective offerings for course registration",
+        "description": "Returns module list with seat capacity, timetable slots, and prerequisite status for student enrollment.",
+        "tags": ["Registration", "Enrollment", "Courses"],
+        "parameters": [
+          {
+            "name": "academicYear",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Module catalogue returned"
+          }
+        }
+      }
+    },
+    "/announcements/bulletin": {
+      "get": {
+        "operationId": "getCampusAnnouncements",
+        "summary": "General campus notices and announcements",
+        "description": "Public bulletin board for non-urgent university notices.",
+        "tags": ["General"],
+        "responses": {
+          "200": {
+            "description": "Notices returned"
+          }
+        }
+      }
+    }
+  }
+}

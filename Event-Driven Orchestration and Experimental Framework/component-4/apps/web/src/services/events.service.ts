@@ -17,6 +17,10 @@ import type {
   PrewarmReportListResponse,
   PrewarmStatusResponse,
   ListPrewarmReportsQuery,
+  CalendarPreviewResponse,
+  CalendarImportRequest,
+  CalendarImportResponse,
+  PrewarmPlan,
 } from "@component4/shared";
 import { apiRequest } from "./api.client.js";
 
@@ -256,5 +260,74 @@ export async function triggerEventPrewarm(
       headers: { "Content-Type": "application/json" },
     }
   );
+}
+
+/**
+ * Previews calendar (.ics) content and performs validation & duplicate check.
+ */
+export async function previewCalendar(
+  icsContent: string,
+  filename = "calendar.ics"
+): Promise<CalendarPreviewResponse> {
+  return apiRequest<CalendarPreviewResponse>("/api/events/calendar/preview", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ icsContent, filename }),
+  });
+}
+
+/**
+ * Imports calendar events into MongoDB.
+ */
+export async function importCalendar(
+  request: CalendarImportRequest
+): Promise<CalendarImportResponse> {
+  return apiRequest<CalendarImportResponse>("/api/events/calendar/import", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(request),
+  });
+}
+
+/**
+ * Fetches the generated Prewarm Plan for an event.
+ */
+export async function getEventPrewarmPlan(
+  eventId: string,
+  signal?: AbortSignal
+): Promise<PrewarmPlan | null> {
+  try {
+    const res = await apiRequest<{ success: boolean; plan: PrewarmPlan }>(
+      `/api/events/${encodeURIComponent(eventId)}/plan`,
+      { signal }
+    );
+    return res.plan;
+  } catch (err: any) {
+    if (err?.status === 404) {
+      return null;
+    }
+    throw err;
+  }
+}
+
+/**
+ * Fetches a specific Prewarm Plan by planId.
+ */
+export async function getPrewarmPlanById(
+  planId: string,
+  signal?: AbortSignal
+): Promise<PrewarmPlan | null> {
+  try {
+    const res = await apiRequest<{ success: boolean; plan: PrewarmPlan }>(
+      `/api/prewarm/plans/${encodeURIComponent(planId)}`,
+      { signal }
+    );
+    return res.plan;
+  } catch (err: any) {
+    if (err?.status === 404) {
+      return null;
+    }
+    throw err;
+  }
 }
 

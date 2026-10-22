@@ -257,7 +257,7 @@ export const PrewarmReadinessSection: React.FC<PrewarmReadinessSectionProps> = (
         </div>
       ) : events.length === 0 ? (
         <div style={{ textAlign: "center", padding: "2rem", color: "var(--text-muted)", fontSize: "0.9rem" }}>
-          No scheduled events found. Click <strong>"+ Quick Viva Demo Event"</strong> above to schedule an example event.
+          No upcoming events detected for prewarm. Click <strong>"+ Quick Viva Demo Event"</strong> above to schedule an example event.
         </div>
       ) : (
         <div style={{ overflowX: "auto" }}>

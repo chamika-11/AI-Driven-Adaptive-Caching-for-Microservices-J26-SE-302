@@ -18,6 +18,8 @@ export function createPrewarmRouter(
   router.get("/reports/:eventId", asyncHandler(controller.getReportByEventId));
   router.get("/status/:eventId", asyncHandler(controller.getStatusByEventId));
   router.post("/trigger/:eventId", asyncHandler(controller.triggerManualPrewarm));
+  router.get("/plans/:planId", asyncHandler(controller.getPlanById));
+  router.get("/plans/by-event/:eventId", asyncHandler(controller.getPlanByEventId));
 
   return router;
 }

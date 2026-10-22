@@ -190,6 +190,12 @@ const eventFields = {
     .min(PREWARM_WINDOW_MIN_MINUTES, `prewarmWindowMinutes must be at least ${PREWARM_WINDOW_MIN_MINUTES}`)
     .max(PREWARM_WINDOW_MAX_MINUTES, `prewarmWindowMinutes must not exceed ${PREWARM_WINDOW_MAX_MINUTES} minutes`),
 
+  externalId: z.string().trim().max(256).optional(),
+  occurrenceId: z.string().trim().max(256).optional(),
+  recurrenceRule: z.string().trim().max(1024).optional(),
+  location: z.string().trim().max(512).optional(),
+  source: z.enum(["MANUAL", "CALENDAR_IMPORT", "API"]).optional(),
+
   status: EventStatusSchema,
 
   createdAt: IsoDatetimeStringSchema,
@@ -229,6 +235,11 @@ const createFields = {
   expectedLoad: eventFields.expectedLoad,
   priority: eventFields.priority,
   prewarmWindowMinutes: eventFields.prewarmWindowMinutes,
+  externalId: eventFields.externalId,
+  occurrenceId: eventFields.occurrenceId,
+  recurrenceRule: eventFields.recurrenceRule,
+  location: eventFields.location,
+  source: eventFields.source,
 };
 
 const createBaseObject = z.object(createFields).strict();

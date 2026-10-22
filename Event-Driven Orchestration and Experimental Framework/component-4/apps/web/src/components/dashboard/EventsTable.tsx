@@ -115,7 +115,19 @@ export const EventsTable: React.FC<EventsTableProps> = ({
                       {event.description}
                     </div>
                   )}
-                  <div className="event-id-subtext">ID: {event.eventId}</div>
+                  <div style={{ display: "flex", gap: "0.35rem", alignItems: "center", marginTop: "0.25rem", flexWrap: "wrap" }}>
+                    <span className="event-id-subtext">ID: {event.eventId}</span>
+                    {event.source === "CALENDAR_IMPORT" && (
+                      <span className="badge badge-neutral" style={{ fontSize: "10px", padding: "1px 5px" }}>
+                        📅 iCal
+                      </span>
+                    )}
+                    {event.recurrenceRule && (
+                      <span className="badge badge-info" style={{ fontSize: "10px", padding: "1px 5px" }}>
+                        🔁 Recurring
+                      </span>
+                    )}
+                  </div>
                 </td>
 
                 {/* Event Type */}

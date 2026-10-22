@@ -78,6 +78,50 @@ export class PrewarmController {
     });
   };
 
+  /**
+   * GET /api/events/:eventId/plan or /api/prewarm/plans/by-event/:eventId
+   * Retrieves the generated Prewarm Plan for an event.
+   */
+  public getPlanByEventId = async (req: Request, res: Response): Promise<void> => {
+    const eventId = this.validateEventId(req.params.eventId);
+    const plan = await this.prewarmService.getPlanByEventId(eventId);
+    if (!plan) {
+      res.status(404).json({
+        success: false,
+        message: `No prewarm plan found for event '${eventId}'. Prewarm trigger may not have occurred yet.`,
+      });
+      return;
+    }
+    res.status(200).json({
+      success: true,
+      plan,
+    });
+  };
+
+  /**
+   * GET /api/prewarm/plans/:planId
+   * Retrieves a specific prewarm plan by planId.
+   */
+  public getPlanById = async (req: Request, res: Response): Promise<void> => {
+    const rawPlanId = req.params.planId;
+    const planId = (Array.isArray(rawPlanId) ? rawPlanId[0] : rawPlanId || "").trim();
+    if (!planId) {
+      throw new BadRequestError("Invalid or missing planId parameter");
+    }
+    const plan = await this.prewarmService.getPlanById(planId);
+    if (!plan) {
+      res.status(404).json({
+        success: false,
+        message: `Prewarm plan '${planId}' was not found.`,
+      });
+      return;
+    }
+    res.status(200).json({
+      success: true,
+      plan,
+    });
+  };
+
   private validateEventId(id: unknown): string {
     if (!id || typeof id !== "string" || id.trim() === "") {
       throw new BadRequestError("Invalid or missing eventId parameter");

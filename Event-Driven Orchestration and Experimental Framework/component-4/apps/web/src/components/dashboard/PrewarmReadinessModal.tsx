@@ -7,9 +7,13 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import React, { useState, useEffect } from "react";
-import type { EventPrewarmReport } from "@component4/shared";
+import type { EventPrewarmReport, PrewarmPlan } from "@component4/shared";
 import { formatDateTime, formatDurationMinutes } from "../../utils/date.js";
-import { getEventPrewarmReport, triggerEventPrewarm } from "../../services/events.service.js";
+import {
+  getEventPrewarmReport,
+  getEventPrewarmPlan,
+  triggerEventPrewarm,
+} from "../../services/events.service.js";
 
 interface PrewarmReadinessModalProps {
   isOpen: boolean;
@@ -25,6 +29,7 @@ export const PrewarmReadinessModal: React.FC<PrewarmReadinessModalProps> = ({
   onRefresh,
 }) => {
   const [report, setReport] = useState<EventPrewarmReport | null>(null);
+  const [plan, setPlan] = useState<PrewarmPlan | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isTriggering, setIsTriggering] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -34,6 +39,7 @@ export const PrewarmReadinessModal: React.FC<PrewarmReadinessModalProps> = ({
   useEffect(() => {
     if (!isOpen || !eventId) {
       setReport(null);
+      setPlan(null);
       setErrorMsg(null);
       return;
     }
@@ -42,13 +48,17 @@ export const PrewarmReadinessModal: React.FC<PrewarmReadinessModalProps> = ({
     setIsLoading(true);
     setErrorMsg(null);
 
-    getEventPrewarmReport(eventId)
-      .then((rep) => {
-        if (active) setReport(rep);
-      })
-      .catch((err) => {
+    Promise.all([
+      getEventPrewarmReport(eventId).catch((err) => {
+        if (active) setErrorMsg(err.message || "Failed to load prewarm readiness report.");
+        return null;
+      }),
+      getEventPrewarmPlan(eventId).catch(() => null),
+    ])
+      .then(([rep, pl]) => {
         if (active) {
-          setErrorMsg(err.message || "Failed to load prewarm readiness report.");
+          if (rep) setReport(rep);
+          if (pl) setPlan(pl);
         }
       })
       .finally(() => {
@@ -68,6 +78,8 @@ export const PrewarmReadinessModal: React.FC<PrewarmReadinessModalProps> = ({
     try {
       const res = await triggerEventPrewarm(eventId);
       setReport(res.report);
+      const updatedPlan = await getEventPrewarmPlan(eventId).catch(() => null);
+      if (updatedPlan) setPlan(updatedPlan);
       if (onRefresh) onRefresh();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -416,6 +428,146 @@ export const PrewarmReadinessModal: React.FC<PrewarmReadinessModalProps> = ({
                       </div>
                     )}
                   </div>
+
+                  {/* Generated Cache-Prewarming Plan */}
+                  {plan && (
+                    <div
+                      style={{
+                        padding: "1rem",
+                        border: "1px solid rgba(79, 70, 229, 0.3)",
+                        borderRadius: "8px",
+                        background: "rgba(79, 70, 229, 0.04)",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          marginBottom: "0.75rem",
+                        }}
+                      >
+                        <div>
+                          <h4 style={{ margin: 0, fontSize: "14px", fontWeight: 700, color: "#6366f1" }}>
+                            🚀 Cache-Prewarming Plan (Schema v{plan.schemaVersion})
+                          </h4>
+                          <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                            Plan ID: <code>{plan.planId}</code> • Trigger: {formatDateTime(plan.triggerTime)}
+                          </span>
+                        </div>
+                        <span
+                          style={{
+                            padding: "3px 8px",
+                            borderRadius: "9999px",
+                            fontSize: "11px",
+                            fontWeight: 700,
+                            background:
+                              plan.executionStatus === "DISPATCHED" || plan.executionStatus === "COMPLETED"
+                                ? "rgba(16, 185, 129, 0.15)"
+                                : plan.executionStatus === "PENDING_DOWNSTREAM_INTEGRATION"
+                                ? "rgba(59, 130, 246, 0.15)"
+                                : "rgba(239, 68, 68, 0.15)",
+                            color:
+                              plan.executionStatus === "DISPATCHED" || plan.executionStatus === "COMPLETED"
+                                ? "#059669"
+                                : plan.executionStatus === "PENDING_DOWNSTREAM_INTEGRATION"
+                                ? "#2563eb"
+                                : "#dc2626",
+                            border: "1px solid currentColor",
+                          }}
+                        >
+                          {plan.executionStatus === "PENDING_DOWNSTREAM_INTEGRATION"
+                            ? "PENDING DOWNSTREAM INTEGRATION"
+                            : plan.executionStatus}
+                        </span>
+                      </div>
+
+                      {plan.missingInterface && (
+                        <div
+                          style={{
+                            padding: "0.5rem 0.75rem",
+                            borderRadius: "6px",
+                            background: "rgba(59, 130, 246, 0.08)",
+                            border: "1px solid rgba(59, 130, 246, 0.2)",
+                            fontSize: "12px",
+                            marginBottom: "0.75rem",
+                            color: "var(--text-muted)",
+                          }}
+                        >
+                          <strong>Awaiting Interface:</strong> <code>{plan.missingInterface}</code>
+                          <div style={{ marginTop: "2px", fontSize: "11px" }}>
+                            Component 4 has prepared the structured prewarming payload. Downstream cache preloading will activate once Component 3 prewarm endpoint is live.
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Cache Key Templates Table */}
+                      <div style={{ fontSize: "12px", marginBottom: "0.5rem", fontWeight: 600 }}>
+                        Target Endpoints & Cache Key Templates ({plan.targetEndpoints.length}):
+                      </div>
+                      <div
+                        style={{
+                          maxHeight: "180px",
+                          overflowY: "auto",
+                          border: "1px solid var(--border-subtle)",
+                          borderRadius: "6px",
+                          background: "var(--surface)",
+                        }}
+                      >
+                        <table style={{ width: "100%", fontSize: "11px", borderCollapse: "collapse" }}>
+                          <thead>
+                            <tr style={{ background: "rgba(255,255,255,0.03)", textAlign: "left" }}>
+                              <th style={{ padding: "6px 10px" }}>Method</th>
+                              <th style={{ padding: "6px 10px" }}>Cache Key Template</th>
+                              <th style={{ padding: "6px 10px" }}>Resolution Status</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {plan.targetEndpoints.map((target, idx) => (
+                              <tr
+                                key={idx}
+                                style={{
+                                  borderBottom: "1px solid var(--border-subtle)",
+                                  background: idx % 2 === 0 ? "transparent" : "rgba(255,255,255,0.015)",
+                                }}
+                              >
+                                <td style={{ padding: "6px 10px", fontWeight: 700 }}>{target.httpMethod}</td>
+                                <td style={{ padding: "6px 10px", fontFamily: "monospace" }}>
+                                  {target.cacheKeyTemplate}
+                                </td>
+                                <td style={{ padding: "6px 10px" }}>
+                                  <span
+                                    style={{
+                                      padding: "1px 6px",
+                                      borderRadius: "3px",
+                                      fontSize: "10px",
+                                      fontWeight: 600,
+                                      background:
+                                        target.parameterResolutionStatus === "RESOLVED"
+                                          ? "rgba(16, 185, 129, 0.15)"
+                                          : "rgba(245, 158, 11, 0.15)",
+                                      color:
+                                        target.parameterResolutionStatus === "RESOLVED" ? "#059669" : "#d97706",
+                                    }}
+                                  >
+                                    {target.parameterResolutionStatus === "RESOLVED"
+                                      ? "RESOLVED"
+                                      : "CONFIG REQUIRED"}
+                                  </span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      {plan.validationWarnings && plan.validationWarnings.length > 0 && (
+                        <div style={{ marginTop: "0.5rem", fontSize: "11px", color: "#f59e0b" }}>
+                          ⚠️ {plan.validationWarnings.join(" • ")}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Limitations or Caveats */}
                   {report.limitations && report.limitations.length > 0 && (

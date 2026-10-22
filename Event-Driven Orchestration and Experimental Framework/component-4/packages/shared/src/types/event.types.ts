@@ -157,7 +157,23 @@ export interface ScheduledEvent {
    * prewarm activities (e.g. cache population).
    * Must be a non-negative integer.
    */
+  /** Minutes before startTime to begin prewarm activities. */
   prewarmWindowMinutes: number;
+
+  /** Stable external identifier (e.g. iCalendar UID). */
+  externalId?: string;
+
+  /** Recurrence occurrence identifier (e.g. {UID}_{date}). */
+  occurrenceId?: string;
+
+  /** Recurrence rule (e.g. RRULE:FREQ=WEEKLY). */
+  recurrenceRule?: string;
+
+  /** Location or URL associated with the event. */
+  location?: string;
+
+  /** Source origin of the event record. */
+  source?: "MANUAL" | "CALENDAR_IMPORT" | "API";
 
   /**
    * Lifecycle status of the event.
@@ -191,6 +207,11 @@ export interface CreateScheduledEventInput {
   priority?: EventPriority;
   /** Non-negative integer — minutes before startTime to begin prewarm. */
   prewarmWindowMinutes: number;
+  externalId?: string;
+  occurrenceId?: string;
+  recurrenceRule?: string;
+  location?: string;
+  source?: "MANUAL" | "CALENDAR_IMPORT" | "API";
 }
 
 /**
