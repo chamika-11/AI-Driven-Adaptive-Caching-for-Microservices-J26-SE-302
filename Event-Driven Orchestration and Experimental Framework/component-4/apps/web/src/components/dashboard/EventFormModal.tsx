@@ -563,51 +563,27 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
             </span>
           </div>
 
-          {/* Row 4: Expected Load & Priority */}
-          <div className="form-row two-col">
-            <div className="form-group">
-              <label htmlFor="expectedLoad" className="form-label">
-                Expected Traffic Load <span className="optional-tag">(Optional)</span>
-              </label>
-              <select
-                id="expectedLoad"
-                className="form-select"
-                value={expectedLoad}
-                onChange={(e) =>
-                  setExpectedLoad(e.target.value as ExpectedLoad | "")
-                }
-                disabled={isSubmitting}
-              >
-                <option value="">Select Expected Load…</option>
-                {EXPECTED_LOADS.map((load) => (
-                  <option key={load} value={load}>
-                    {load}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="priority" className="form-label">
-                Scheduling Priority <span className="optional-tag">(Optional)</span>
-              </label>
-              <select
-                id="priority"
-                className="form-select"
-                value={priority}
-                onChange={(e) =>
-                  setPriority(e.target.value as EventPriority | "")
-                }
-                disabled={isSubmitting}
-              >
-                <option value="">Select Priority…</option>
-                {EVENT_PRIORITIES.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
-            </div>
+          {/* Row 4: Scheduling Priority (Expected Traffic Load hidden for demo) */}
+          <div className="form-group">
+            <label htmlFor="priority" className="form-label">
+              Scheduling Priority <span className="optional-tag">(Optional)</span>
+            </label>
+            <select
+              id="priority"
+              className="form-select"
+              value={priority}
+              onChange={(e) =>
+                setPriority(e.target.value as EventPriority | "")
+              }
+              disabled={isSubmitting}
+            >
+              <option value="">Select Priority…</option>
+              {EVENT_PRIORITIES.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
           </div>
 
           {/* Row 5: Description */}
