@@ -1,12 +1,26 @@
 name: adaptive-cache
+
+x-node: &node
+  image: adaptive-cache:node
+  build: .
+  pull_policy: build
+  restart: unless-stopped
+  stop_grace_period: 15s
+  healthcheck:
+    test: ["CMD", "node", "-e", "fetch('http://127.0.0.1'+process.env.ADDR+'/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+    interval: 2s
+    timeout: 3s
+    start_period: 5s
+    retries: 30
+
 services:
   postgres:
     image: postgres:17.6-bookworm
+    restart: unless-stopped
     environment:
       POSTGRES_USER: cache
       POSTGRES_PASSWORD: cache
       POSTGRES_DB: cache
-    ports: ["5432:5432"]
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./migrations:/docker-entrypoint-initdb.d:ro
@@ -15,85 +29,87 @@ services:
       interval: 2s
       timeout: 2s
       retries: 30
+
+  # Recheck schema/initial rows on existing volumes; SQL never overwrites rows.
+  bootstrap:
+    image: postgres:17.6-bookworm
+    restart: "no"
+    environment:
+      PGPASSWORD: cache
+    volumes:
+      - ./migrations:/init:ro
+    command: ["psql", "-v", "ON_ERROR_STOP=1", "-h", "postgres", "-U", "cache", "-d", "cache", "-f", "/init/001_products.sql"]
+    depends_on:
+      postgres: {condition: service_healthy}
+
   redis:
     image: redis:7.4.5-bookworm
+    restart: unless-stopped
     command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
-    ports: ["6379:6379"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 2s
       timeout: 2s
       retries: 30
+
   workflow:
-    build: .
-    image: adaptive-cache:local
+    <<: *node
     entrypoint: ["/workflow"]
     environment:
       ADDR: ":8082"
-      AI_LATENCY: ${AI_LATENCY:-0s}
+      AI_LATENCY: ${AI_LATENCY:-500ms}
       AI_FAILURE: ${AI_FAILURE:-}
-    ports: ["8082:8082"]
+    ports: ["127.0.0.1:8082:8082"]
+
   sidecar:
-    image: adaptive-cache:local
-    build: .
+    <<: *node
     entrypoint: ["/sidecar"]
-    environment: &sidecar-env
+    environment:
       ADDR: ":8081"
       MODE: ${MODE:-adaptive}
       REDIS_ADDR: redis:6379
       AI_URL: http://workflow:8082
       DEFAULT_TTL_SECONDS: ${DEFAULT_TTL_SECONDS:-60}
-      MIN_TTL_SECONDS: ${MIN_TTL_SECONDS:-1}
+      MIN_TTL_SECONDS: ${MIN_TTL_SECONDS:-30}
       MAX_TTL_SECONDS: ${MAX_TTL_SECONDS:-3600}
       MAX_FRESHNESS_SECONDS: ${MAX_FRESHNESS_SECONDS:-3600}
-      BATCH_SIZE: ${BATCH_SIZE:-100}
-      FLUSH_INTERVAL: ${FLUSH_INTERVAL:-5s}
-      CACHE_TIMEOUT: ${CACHE_TIMEOUT:-100ms}
+      BATCH_SIZE: ${BATCH_SIZE:-10}
+      FLUSH_INTERVAL: ${FLUSH_INTERVAL:-2s}
+      CACHE_TIMEOUT: ${CACHE_TIMEOUT:-500ms}
       AI_TIMEOUT: ${AI_TIMEOUT:-2s}
       AI_RETRIES: ${AI_RETRIES:-2}
       QUEUE_CAPACITY: ${QUEUE_CAPACITY:-64}
       WORKERS: ${WORKERS:-2}
-    ports: ["8081:8081"]
+    ports: ["127.0.0.1:8081:8081"]
     depends_on:
       redis: {condition: service_healthy}
-      workflow: {condition: service_started}
+      workflow: {condition: service_healthy}
+
   app:
-    image: adaptive-cache:local
-    build: .
-    environment: &app-env
+    <<: *node
+    environment:
+      ADDR: ":8080"
+      ENABLE_DEMO: "true"
       MODE: ${MODE:-adaptive}
       DATABASE_URL: postgres://cache:cache@postgres:5432/cache?sslmode=disable
       SIDECAR_URL: http://sidecar:8081
-      CACHE_TIMEOUT: ${CACHE_TIMEOUT:-100ms}
-    ports: ["${APP_PORT:-8080}:8080"]
+      CACHE_TIMEOUT: ${CACHE_TIMEOUT:-500ms}
+    ports: ["127.0.0.1:${APP_PORT:-18080}:8080"]
     depends_on:
-      postgres: {condition: service_healthy}
-      sidecar: {condition: service_started}
-  app2:
-    profiles: ["multi"]
-    image: adaptive-cache:local
-    environment:
-      <<: *app-env
-      SIDECAR_URL: http://sidecar2:8081
-    ports: ["8090:8080"]
-    depends_on:
-      postgres: {condition: service_healthy}
-      sidecar2: {condition: service_started}
-  sidecar2:
-    profiles: ["multi"]
-    image: adaptive-cache:local
-    entrypoint: ["/sidecar"]
-    environment: *sidecar-env
-    ports: ["8091:8081"]
-    depends_on:
-      redis: {condition: service_healthy}
-      workflow: {condition: service_started}
+      bootstrap: {condition: service_completed_successfully}
+      sidecar: {condition: service_healthy}
+
   prometheus:
     image: prom/prometheus:v3.5.0
-    volumes: ["./prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
-    ports: ["9090:9090"]
+    restart: unless-stopped
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheusdata:/prometheus
+    ports: ["127.0.0.1:9090:9090"]
+
   grafana:
     image: grafana/grafana:13.2.3
+    restart: unless-stopped
     ports: ["127.0.0.1:${GRAFANA_PORT:-13000}:3000"]
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
@@ -101,39 +117,40 @@ services:
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-local-demo-admin}
-      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/request-path.json
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/demo-flow.json
     volumes:
       - grafanadata:/var/lib/grafana
       - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
     depends_on:
       prometheus: {condition: service_started}
+
   tools:
     profiles: ["tools"]
-    image: adaptive-cache:local
+    image: adaptive-cache:node
+    build: .
     entrypoint: ["/data"]
     environment:
       DATABASE_URL: postgres://cache:cache@postgres:5432/cache?sslmode=disable
     volumes: ["./results:/results"]
     depends_on:
-      postgres: {condition: service_healthy}
+      bootstrap: {condition: service_completed_successfully}
+
   verify:
     profiles: ["test"]
-    image: golang:1.27.1-bookworm
-    working_dir: /src
-    volumes:
-      - .:/src
-      - testmodules:/go/pkg/mod
-      - testbuild:/root/.cache/go-build
+    build:
+      context: .
+      target: build
+    image: adaptive-cache:node-test
     environment:
       TEST_REDIS_ADDR: redis:6379
       TEST_DATABASE_URL: postgres://cache:cache@postgres:5432/cache?sslmode=disable
-    command: ["sh", "-c", "go vet ./... && go test -race -count=1 -v ./..."]
+    command: ["npm", "test"]
     depends_on:
+      bootstrap: {condition: service_completed_successfully}
       redis: {condition: service_healthy}
-      postgres: {condition: service_healthy}
+
 volumes:
-  grafanadata:
   pgdata:
-  testmodules:
-  testbuild:
+  grafanadata:
+  prometheusdata:

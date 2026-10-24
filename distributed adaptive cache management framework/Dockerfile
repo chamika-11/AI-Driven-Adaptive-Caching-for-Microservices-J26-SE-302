@@ -1,16 +1,21 @@
-FROM golang:1.27.1-bookworm AS build
-WORKDIR /src
-COPY go.mod go.sum ./
-RUN go mod download
-COPY cmd ./cmd
-COPY internal ./internal
-RUN CGO_ENABLED=0 go build -o /out/app ./cmd/app && \
-    CGO_ENABLED=0 go build -o /out/sidecar ./cmd/sidecar && \
-    CGO_ENABLED=0 go build -o /out/workflow ./cmd/workflow && \
-    CGO_ENABLED=0 go build -o /out/data ./cmd/data && \
-    CGO_ENABLED=0 go build -o /out/load ./cmd/load && \
-    CGO_ENABLED=0 go build -o /out/validate ./cmd/validate && \
-    CGO_ENABLED=0 go build -o /out/smoke ./cmd/smoke
-FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
-COPY --from=build /out/ /
+FROM node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5 AS build
+WORKDIR /opt/adaptive-cache
+COPY package*.json tsconfig.json ./
+RUN npm ci
+COPY src ./src
+COPY test ./test
+RUN npm run build
+
+FROM node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5 AS runtime
+WORKDIR /opt/adaptive-cache
+ENV NODE_ENV=production
+COPY package*.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+COPY --from=build /opt/adaptive-cache/dist/src ./dist/src
+# Retain script-compatible entry points, e.g. --entrypoint /load.
+RUN set -eu; for name in app sidecar workflow data load validate smoke; do \
+    printf '#!/bin/sh\nexec node /opt/adaptive-cache/dist/src/main.js %s "$@"\n' "$name" > "/$name"; \
+    chmod +x "/$name"; done
+RUN mkdir -p /opt/adaptive-cache/results && chown node:node /opt/adaptive-cache/results
+USER node
 ENTRYPOINT ["/app"]

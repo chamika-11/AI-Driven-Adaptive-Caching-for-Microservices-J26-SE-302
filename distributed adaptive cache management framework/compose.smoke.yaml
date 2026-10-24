@@ -9,3 +9,6 @@ services:
       FLUSH_INTERVAL: "250ms"
       AI_TIMEOUT: "200ms"
       AI_RETRIES: "0"
+  workflow:
+    environment:
+      AI_LATENCY: 0s

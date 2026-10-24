@@ -7,7 +7,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "5s",
   "time": {
     "from": "now-15m",
@@ -643,8 +643,8 @@
     },
     {
       "id": 10,
-      "title": "Go heap usage by service",
-      "description": "Live Go heap allocations. This is not Redis or PostgreSQL memory.",
+      "title": "Runtime heap usage by service",
+      "description": "Live Node.js heap usage. This is not Redis or PostgreSQL memory.",
       "type": "timeseries",
       "gridPos": {
         "x": 12,
@@ -659,7 +659,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "go_memstats_heap_alloc_bytes{job=\"prototype\"}",
+          "expr": "nodejs_heap_size_used_bytes",
           "legendFormat": "{{instance}}",
           "range": true,
           "editorMode": "code",

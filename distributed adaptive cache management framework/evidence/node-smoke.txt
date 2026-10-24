@@ -1,0 +1,279 @@
+ Service workflow  Building
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [workflow internal] load build definition from Dockerfile
+#1 transferring dockerfile: 867B 0.0s done
+#1 DONE 0.1s
+
+#2 [workflow internal] load metadata for docker.io/library/node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5
+#2 DONE 0.0s
+
+#3 [workflow internal] load .dockerignore
+#3 transferring context: 117B done
+#3 DONE 0.0s
+
+#4 [workflow internal] load build context
+#4 DONE 0.0s
+
+#5 [workflow build 1/7] FROM docker.io/library/node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5
+#5 resolve docker.io/library/node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5 0.0s done
+#5 DONE 0.0s
+
+#6 [workflow build 2/7] WORKDIR /opt/adaptive-cache
+#6 CACHED
+
+#4 [workflow internal] load build context
+#4 transferring context: 629B 0.0s done
+#4 DONE 0.0s
+
+#7 [workflow build 4/7] RUN npm ci
+#7 CACHED
+
+#8 [workflow build 5/7] COPY src ./src
+#8 CACHED
+
+#9 [workflow build 3/7] COPY package*.json tsconfig.json ./
+#9 CACHED
+
+#10 [workflow build 6/7] COPY test ./test
+#10 CACHED
+
+#11 [workflow build 7/7] RUN npm run build
+#11 CACHED
+
+#12 [workflow runtime 3/6] COPY package*.json ./
+#12 DONE 0.0s
+
+#13 [workflow runtime 4/6] RUN npm ci --omit=dev && npm cache clean --force
+#13 1.640 npm warn deprecated prom-client@15.1.3: prom-client has been replaced by @prometheus-io/client
+#13 2.735 
+#13 2.735 added 27 packages, and audited 28 packages in 2s
+#13 2.735 
+#13 2.736 2 packages are looking for funding
+#13 2.737   run `npm fund` for details
+#13 2.738 
+#13 2.738 found 0 vulnerabilities
+#13 2.741 npm notice
+#13 2.741 npm notice New major version of npm available! 11.19.1 -> 12.2.0
+#13 2.741 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.0
+#13 2.741 npm notice To update run: npm install -g npm@12.2.0
+#13 2.741 npm notice
+#13 2.901 npm warn using --force Recommended protections disabled.
+#13 DONE 3.4s
+
+#14 [workflow runtime 5/6] COPY --from=build /opt/adaptive-cache/dist/src ./dist/src
+#14 DONE 0.1s
+
+#15 [workflow runtime 6/6] RUN set -eu; for name in app sidecar workflow data load validate smoke; do     printf '#!/bin/sh\nexec node /opt/adaptive-cache/dist/src/main.js %s "$@"\n' "$name" > "/$name";     chmod +x "/$name"; done
+#15 DONE 0.3s
+
+#16 [workflow] exporting to image
+#16 exporting layers
+#16 exporting layers 1.0s done
+#16 exporting manifest sha256:4fa7918ce2c67a649c10f6f5a16f77317a78c966f6cb9e7ed93c2aaaa4ea75b5 0.0s done
+#16 exporting config sha256:d81632e055a9c412b428b5b2f61c86ccaa8c6a448f2e68a0c94436c889f524c2 0.0s done
+#16 exporting attestation manifest sha256:2d01b252b0c3780ad37c18310663c0ef0dc398e238b7c60e40e57e9a99182685 0.0s done
+#16 exporting manifest list sha256:013b43ca848eafa8a8b3885a04890fd68399df1a3a052d1837156a49ef9768b0
+#16 exporting manifest list sha256:013b43ca848eafa8a8b3885a04890fd68399df1a3a052d1837156a49ef9768b0 0.1s done
+#16 naming to docker.io/library/adaptive-cache:node done
+#16 unpacking to docker.io/library/adaptive-cache:node
+#16 unpacking to docker.io/library/adaptive-cache:node 0.8s done
+#16 DONE 2.0s
+
+#17 [workflow] resolving provenance for metadata file
+ Service workflow  Built
+ Service sidecar  Building
+#17 DONE 0.0s
+
+#18 [sidecar internal] load build definition from Dockerfile
+#18 transferring dockerfile: 867B done
+#18 DONE 0.0s
+
+#2 [sidecar internal] load metadata for docker.io/library/node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5
+#2 DONE 0.1s
+
+#19 [sidecar internal] load .dockerignore
+#19 transferring context: 117B done
+#19 DONE 0.0s
+
+#20 [sidecar internal] load build context
+#20 DONE 0.0s
+
+#5 [sidecar build 1/7] FROM docker.io/library/node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5
+#5 resolve docker.io/library/node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5
+#5 resolve docker.io/library/node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5 0.0s done
+#5 DONE 0.1s
+
+#20 [sidecar internal] load build context
+#20 transferring context: 629B 0.0s done
+#20 DONE 0.0s
+
+#21 [sidecar runtime 4/6] RUN npm ci --omit=dev && npm cache clean --force
+#21 CACHED
+
+#6 [sidecar build 2/7] WORKDIR /opt/adaptive-cache
+#6 CACHED
+
+#22 [sidecar build 3/7] COPY package*.json tsconfig.json ./
+#22 CACHED
+
+#23 [sidecar build 4/7] RUN npm ci
+#23 CACHED
+
+#24 [sidecar build 5/7] COPY src ./src
+#24 CACHED
+
+#25 [sidecar build 6/7] COPY test ./test
+#25 CACHED
+
+#26 [sidecar runtime 5/6] COPY --from=build /opt/adaptive-cache/dist/src ./dist/src
+#26 CACHED
+
+#27 [sidecar build 7/7] RUN npm run build
+#27 CACHED
+
+#28 [sidecar runtime 3/6] COPY package*.json ./
+#28 CACHED
+
+#29 [sidecar runtime 6/6] RUN set -eu; for name in app sidecar workflow data load validate smoke; do     printf '#!/bin/sh\nexec node /opt/adaptive-cache/dist/src/main.js %s "$@"\n' "$name" > "/$name";     chmod +x "/$name"; done
+#29 CACHED
+
+#30 [sidecar] exporting to image
+#30 exporting layers done
+#30 exporting manifest sha256:a8af8e01f47d20c69461ecb0b07f62573eabb9b569cdf79294456b3fb37c642b 0.0s done
+#30 exporting config sha256:957e7e86293849ccf282c568f0271addbcec00fb55081249d33b3aa094b7ff24
+#30 exporting config sha256:957e7e86293849ccf282c568f0271addbcec00fb55081249d33b3aa094b7ff24 0.0s done
+#30 exporting attestation manifest sha256:9a7ea4868474445ba6b34c1559a295865eb5c9a1f8761700ef6f943d08bbcf1b 0.1s done
+#30 exporting manifest list sha256:df8d9295b02b22cb0e58b0e48655d5ebdb6ec86ca5a7be4addc04b2634d333c0 0.0s done
+#30 naming to docker.io/library/adaptive-cache:node done
+#30 unpacking to docker.io/library/adaptive-cache:node 0.0s done
+#30 DONE 0.2s
+
+#31 [sidecar] resolving provenance for metadata file
+ Service sidecar  Built
+ Service app  Building
+#31 DONE 0.0s
+
+#32 [app internal] load build definition from Dockerfile
+#32 transferring dockerfile: 867B done
+#32 DONE 0.1s
+
+#2 [app internal] load metadata for docker.io/library/node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5
+#2 DONE 0.1s
+
+#33 [app internal] load .dockerignore
+#33 transferring context: 117B done
+#33 DONE 0.0s
+
+#34 [app internal] load build context
+#34 DONE 0.0s
+
+#5 [app build 1/7] FROM docker.io/library/node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5
+#5 resolve docker.io/library/node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5 0.1s done
+#5 DONE 0.2s
+
+#34 [app internal] load build context
+#34 transferring context: 629B 0.0s done
+#34 DONE 0.0s
+
+#35 [app build 4/7] RUN npm ci
+#35 CACHED
+
+#36 [app build 6/7] COPY test ./test
+#36 CACHED
+
+#37 [app runtime 4/6] RUN npm ci --omit=dev && npm cache clean --force
+#37 CACHED
+
+#38 [app build 7/7] RUN npm run build
+#38 CACHED
+
+#6 [app build 2/7] WORKDIR /opt/adaptive-cache
+#6 CACHED
+
+#39 [app build 3/7] COPY package*.json tsconfig.json ./
+#39 CACHED
+
+#40 [app runtime 3/6] COPY package*.json ./
+#40 CACHED
+
+#41 [app build 5/7] COPY src ./src
+#41 CACHED
+
+#42 [app runtime 5/6] COPY --from=build /opt/adaptive-cache/dist/src ./dist/src
+#42 CACHED
+
+#43 [app runtime 6/6] RUN set -eu; for name in app sidecar workflow data load validate smoke; do     printf '#!/bin/sh\nexec node /opt/adaptive-cache/dist/src/main.js %s "$@"\n' "$name" > "/$name";     chmod +x "/$name"; done
+#43 CACHED
+
+#44 [app] exporting to image
+#44 exporting layers done
+#44 exporting manifest sha256:74b6a66b0f8217e45364dcac900b961c55ab9c3d87b272a0cc2db9548df23824 0.1s done
+#44 exporting config sha256:2f856dcd83b5e97067f52b40babf8451f285bfd430d8789c7c135fa3a2b0c8c1
+#44 exporting config sha256:2f856dcd83b5e97067f52b40babf8451f285bfd430d8789c7c135fa3a2b0c8c1 0.0s done
+#44 exporting attestation manifest sha256:dd21d1fffe1a7592580794a84ecfccb168aa06ebd8dc5d47e79c35d079dac900 0.0s done
+#44 exporting manifest list sha256:c5931fdc1e2517cc2741617e5e202ba01c18b833067a5a3d81933b0739c7d541 0.1s done
+#44 naming to docker.io/library/adaptive-cache:node done
+#44 unpacking to docker.io/library/adaptive-cache:node 0.0s done
+#44 DONE 0.3s
+
+#45 [app] resolving provenance for metadata file
+ Service app  Built
+#45 DONE 0.0s
+ Container adaptive-cache-redis-1  Running
+ Container adaptive-cache-postgres-1  Running
+ Container adaptive-cache-prometheus-1  Created
+ Container adaptive-cache-grafana-1  Created
+ Container adaptive-cache-sidecar-1  Stopping
+ Container adaptive-cache-sidecar-1  Stopped
+ Container adaptive-cache-workflow-1  Recreate
+ Container adaptive-cache-workflow-1  Recreated
+ Container adaptive-cache-app-1  Stopping
+ Container adaptive-cache-app-1  Stopped
+ Container adaptive-cache-sidecar-1  Recreate
+ Container adaptive-cache-sidecar-1  Recreated
+ Container adaptive-cache-app-1  Recreate
+ Container adaptive-cache-app-1  Recreated
+ Container adaptive-cache-prometheus-1  Starting
+ Container adaptive-cache-workflow-1  Starting
+ Container adaptive-cache-prometheus-1  Started
+ Container adaptive-cache-grafana-1  Starting
+ Container adaptive-cache-workflow-1  Started
+ Container adaptive-cache-redis-1  Waiting
+ Container adaptive-cache-redis-1  Healthy
+ Container adaptive-cache-sidecar-1  Starting
+ Container adaptive-cache-grafana-1  Started
+ Container adaptive-cache-sidecar-1  Started
+ Container adaptive-cache-postgres-1  Waiting
+ Container adaptive-cache-postgres-1  Healthy
+ Container adaptive-cache-app-1  Starting
+ Container adaptive-cache-app-1  Started
+ Container adaptive-cache-postgres-1  Running
+PASS: invalidation
+PASS: database fetch on miss
+PASS: cache hit
+PASS: batch-driving request
+PASS: batch-driving request
+PASS: batch-driving request
+PASS: batch-driving request
+PASS: batch-driving request
+PASS: batch-driving request
+PASS: batch-driving request
+PASS: batch-driving request
+PASS: batch created
+PASS: workflow invoked
+PASS: expiry causes database miss
+ Container adaptive-cache-workflow-1  Stopping
+ Container adaptive-cache-workflow-1  Stopped
+ Container adaptive-cache-postgres-1  Running
+PASS: request succeeds during AI outage
+PASS: request succeeds during AI outage
+PASS: request succeeds during AI outage
+PASS: request succeeds during AI outage
+PASS: request succeeds during AI outage
+PASS: request succeeds during AI outage
+PASS: request succeeds during AI outage
+PASS: request succeeds during AI outage
+PASS: AI failure observed
+ Container adaptive-cache-workflow-1  Starting
+ Container adaptive-cache-workflow-1  Started

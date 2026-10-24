@@ -1,0 +1,63 @@
+[
+  {
+    "query": "cache_state{kind=\"queue_peak_depth\",instance=\"sidecar:8081\"}",
+    "result": [
+      {
+        "metric": {
+          "__name__": "cache_state",
+          "instance": "sidecar:8081",
+          "job": "prototype",
+          "kind": "queue_peak_depth"
+        },
+        "value": [
+          1792446935.442,
+          "30"
+        ]
+      }
+    ]
+  },
+  {
+    "query": "max_over_time(cache_state{kind=\"queue_depth\",instance=\"sidecar:8081\"}[10m])",
+    "result": [
+      {
+        "metric": {
+          "instance": "sidecar:8081",
+          "job": "prototype",
+          "kind": "queue_depth"
+        },
+        "value": [
+          1792446937.629,
+          "28"
+        ]
+      }
+    ]
+  },
+  {
+    "query": "max_over_time(cache_state{kind=\"active_workers\",instance=\"sidecar:8081\"}[10m])",
+    "result": [
+      {
+        "metric": {
+          "instance": "sidecar:8081",
+          "job": "prototype",
+          "kind": "active_workers"
+        },
+        "value": [
+          1792446939.663,
+          "2"
+        ]
+      }
+    ]
+  },
+  {
+    "query": "sum(increase(cache_events_total{kind=\"workflow_call\",instance=\"workflow:8082\"}[10m]))",
+    "result": [
+      {
+        "metric": {},
+        "value": [
+          1792446941.698,
+          "53.00612343836778"
+        ]
+      }
+    ]
+  }
+]

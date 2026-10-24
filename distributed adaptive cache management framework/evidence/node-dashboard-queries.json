@@ -1,0 +1,134 @@
+[
+  {
+    "dashboard": "background-ai.json",
+    "panel": "Analysis batches / second",
+    "status": "success",
+    "series": 1
+  },
+  {
+    "dashboard": "background-ai.json",
+    "panel": "Workflow calls / second",
+    "status": "success",
+    "series": 1
+  },
+  {
+    "dashboard": "background-ai.json",
+    "panel": "Applied key policies / second",
+    "status": "success",
+    "series": 1
+  },
+  {
+    "dashboard": "background-ai.json",
+    "panel": "Applied key policies — process total",
+    "status": "success",
+    "series": 1
+  },
+  {
+    "dashboard": "background-ai.json",
+    "panel": "AI job duration — p95 (ms)",
+    "status": "success",
+    "series": 1
+  },
+  {
+    "dashboard": "background-ai.json",
+    "panel": "Failed AI jobs / second",
+    "status": "success",
+    "series": 1
+  },
+  {
+    "dashboard": "background-ai.json",
+    "panel": "Queue depth",
+    "status": "success",
+    "series": 1
+  },
+  {
+    "dashboard": "background-ai.json",
+    "panel": "Oldest queued job age (seconds)",
+    "status": "success",
+    "series": 1
+  },
+  {
+    "dashboard": "background-ai.json",
+    "panel": "Dropped batches / second",
+    "status": "success",
+    "series": 1
+  },
+  {
+    "dashboard": "background-ai.json",
+    "panel": "Rejected or failed policies / second",
+    "status": "success",
+    "series": 0
+  },
+  {
+    "dashboard": "background-ai.json",
+    "panel": "Oldest active policy age (seconds)",
+    "status": "success",
+    "series": 1
+  },
+  {
+    "dashboard": "background-ai.json",
+    "panel": "Node.js event-loop delay p99 (seconds)",
+    "status": "success",
+    "series": 3
+  },
+  {
+    "dashboard": "request-path.json",
+    "panel": "Service availability: 1 = UP, 0 = DOWN",
+    "status": "success",
+    "series": 3
+  },
+  {
+    "dashboard": "request-path.json",
+    "panel": "Application requests / second",
+    "status": "success",
+    "series": 1
+  },
+  {
+    "dashboard": "request-path.json",
+    "panel": "Application latency — p95 (ms)",
+    "status": "success",
+    "series": 1
+  },
+  {
+    "dashboard": "request-path.json",
+    "panel": "Database reads / second",
+    "status": "success",
+    "series": 1
+  },
+  {
+    "dashboard": "request-path.json",
+    "panel": "Cache lookups / second by tier",
+    "status": "success",
+    "series": 2
+  },
+  {
+    "dashboard": "request-path.json",
+    "panel": "Cache hit rate (%)",
+    "status": "success",
+    "series": 1
+  },
+  {
+    "dashboard": "request-path.json",
+    "panel": "Application errors / second",
+    "status": "success",
+    "series": 1
+  },
+  {
+    "dashboard": "request-path.json",
+    "panel": "Cache insertion errors / second",
+    "status": "success",
+    "series": 1
+  },
+  {
+    "dashboard": "request-path.json",
+    "panel": "Local cache entries",
+    "status": "success",
+    "series": 1
+  },
+  {
+    "dashboard": "request-path.json",
+    "panel": "Runtime heap usage by service",
+    "status": "success",
+    "series": 3
+  }
+]

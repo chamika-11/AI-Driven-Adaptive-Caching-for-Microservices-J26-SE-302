@@ -1,0 +1,355 @@
+{
+  "uid": "cache-demo",
+  "title": "Live demo — requests, workflow and queue",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": {
+    "from": "now-5m",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "editable": false,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Product requests / second",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cache-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(app_request_seconds_count{instance=\"app:8080\"}[15s]))",
+          "refId": "A",
+          "legendFormat": "Product requests / second"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Workflow calls / second",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cache-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(cache_events_total{kind=\"workflow_call\",instance=\"workflow:8082\"}[15s]))",
+          "refId": "A",
+          "legendFormat": "Workflow calls / second"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Waiting jobs",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cache-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "cache_state{kind=\"queue_depth\",instance=\"sidecar:8081\"}",
+          "refId": "A",
+          "legendFormat": "Waiting jobs"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Active workflow workers",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cache-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "cache_state{kind=\"active_workers\",instance=\"sidecar:8081\"}",
+          "refId": "A",
+          "legendFormat": "Active workflow workers"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Peak waiting jobs since sidecar start",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cache-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "cache_state{kind=\"queue_peak_depth\",instance=\"sidecar:8081\"}",
+          "refId": "A",
+          "legendFormat": "Peak waiting jobs since sidecar start"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Queue capacity",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cache-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "cache_state{kind=\"queue_capacity\",instance=\"sidecar:8081\"}",
+          "refId": "A",
+          "legendFormat": "Queue capacity"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Oldest waiting job (seconds)",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cache-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "cache_state{kind=\"oldest_queued_job_age_seconds\",instance=\"sidecar:8081\"}",
+          "refId": "A",
+          "legendFormat": "Oldest waiting job (seconds)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Dropped batches (total)",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cache-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "cache_events_total{kind=\"batch_dropped\",instance=\"sidecar:8081\"} or vector(0)",
+          "refId": "A",
+          "legendFormat": "Dropped batches (total)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "Sidecar lookups by tier / second",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cache-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by(outcome)(rate(cache_lookup_seconds_count{instance=\"sidecar:8081\"}[15s]))",
+          "refId": "A",
+          "legendFormat": "{{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "Batches created / second",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cache-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(cache_events_total{kind=\"batch_created\",instance=\"sidecar:8081\"}[15s]))",
+          "refId": "A",
+          "legendFormat": "Batches created / second"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    }
+  ]
+}

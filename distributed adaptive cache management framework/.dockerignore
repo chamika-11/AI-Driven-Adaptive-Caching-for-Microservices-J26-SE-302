@@ -5,3 +5,7 @@ results
 bin
 Pseudocode
 *.log
+
+node_modules
+dist
+coverage

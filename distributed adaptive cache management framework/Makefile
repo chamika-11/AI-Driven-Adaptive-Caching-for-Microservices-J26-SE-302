@@ -1,4 +1,4 @@
-.PHONY: up down seed test race fmt vet smoke bench
+.PHONY: up down seed test integration fmt vet smoke bench
 up:
 	docker compose up -d --build
 down:
@@ -6,13 +6,13 @@ down:
 seed:
 	docker compose run --rm tools -mode seed -keys 1000 -payload 1024
 fmt:
-	gofmt -w cmd internal
+	npm run format
 vet:
-	go vet ./...
+	npm run build
 test:
-	go test ./...
-race:
-	go test -race ./...
+	npm test
+integration:
+	docker compose --profile test run --build --rm verify
 smoke:
 	docker compose -f compose.yaml -f compose.smoke.yaml up -d --build
 	docker compose run --rm --entrypoint /smoke tools -app http://app:8080 -sidecar http://sidecar:8081 -workflow http://workflow:8082
