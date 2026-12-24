@@ -20,6 +20,8 @@ from rlcache.baselines.policies import eviction_registry, registry, s3fifo_refer
 from rlcache.evaluation import EvalContext  # noqa: E402
 from rlcache.live.metrics import MetricStore, serve  # noqa: E402
 from rlcache.live.runner import LiveRunner, load_agent  # noqa: E402
+from rlcache.live.web import make_routes  # noqa: E402
+from rlcache.serving.json_api import JsonDecider  # noqa: E402
 from rlcache.trace.prepared import load_prepared  # noqa: E402
 
 DEFAULT_RIVALS = ("random:45", "place_size:p25", "evict:s3fifo/redis/3600s", "evict:s3fifo/both/3600s")
@@ -59,7 +61,16 @@ def main():
     for n in a.rivals:
         sp = specs[n]
         runners.append(LiveRunner(n, ctx, (lambda sp=sp: sp.make(ctx)), store, speed=a.speed, eviction=sp.eviction, loop=a.loop))
-    srv = serve(store, a.port)
+    agent_runner = runners[0]
+    decider = JsonDecider(str(ROOT / a.model) if not Path(a.model).is_absolute() else a.model)
+
+    def latest_request():
+        pol = getattr(agent_runner, "_pol", None)
+        return getattr(pol, "latest_request", None)
+
+    routes = make_routes(decider, latest_request, {"trace": ctx.trace_name, "data_source": ctx.trace.source,
+                                                   "model": Path(a.model).name, "capacity": a.cap})
+    srv = serve(store, a.port, routes=routes)
     for r in runners:
         r.start()
     t0 = ctx.slice_for("test")

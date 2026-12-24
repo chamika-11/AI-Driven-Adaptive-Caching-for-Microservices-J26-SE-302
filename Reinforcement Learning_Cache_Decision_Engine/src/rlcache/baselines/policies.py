@@ -208,6 +208,14 @@ def s3fifo_reference_registry() -> list[Spec]:
     return out
 
 
+def lfu_registry() -> list[Spec]:
+    """The proposal's LFU baseline: fixed (redis | both, 3600 s, normal) under LFU eviction.  Kept apart from
+    :func:`eviction_registry`, whose 8 points were pre-registered and run in Addendum M11-E."""
+    ttl_idx = len(TTL_BUCKETS_S) - 1
+    return [Spec(f"evict:lfu/{PLACEMENTS[p]}/{TTL_BUCKETS_S[ttl_idx]}s", "evict", "heuristic",
+                 lambda c, a=encode_action(p, ttl_idx, NORMAL): FixedActionPolicy(a), eviction="lfu") for p in (REDIS, BOTH)]
+
+
 def eviction_registry() -> list[Spec]:
     """Addendum M11-E (E1): fixed (placement, 3600 s, normal) under exact LRU / FIFO / SIEVE / S3-FIFO.
     Kept apart from :func:`registry`, whose 71 points are frozen (M6-3)."""

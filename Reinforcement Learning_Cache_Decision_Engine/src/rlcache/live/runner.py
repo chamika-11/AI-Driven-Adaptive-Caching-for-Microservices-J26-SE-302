@@ -63,6 +63,7 @@ class AgentPolicy(CountingPolicy):
         self.t0 = 0.0
         self.n_dec = 0
         self.batch = 0
+        self.latest_request: dict | None = None          # raw 19 inputs of the last decision, as a JSON request (playground page)
 
     def publish_recent(self) -> None:
         """The last decisions as a table: one series per decision, value = batch number (a query keeps the current batch)."""
@@ -77,7 +78,10 @@ class AgentPolicy(CountingPolicy):
 
     def decide(self, ctx) -> int:
         g = self.inner
-        obs = g.tracker.observe(ctx, update_norm=False)
+        raw = g.tracker.raw(ctx)                         # same as tracker.observe(): norm.transform(raw), but keeps the raw values
+        obs = g.tracker.norm.transform(raw, update=False)
+        self.latest_request = {"request_id": f"live-{self.n_dec + 1}", "key": str(ctx.key),
+                               "features": {n: float(raw[i]) for i, n in enumerate(FEATURE_NAMES)}}
         q = g.net.q_values(obs)
         a = int(np.argmax(q))
         g.action_hist[a] += 1

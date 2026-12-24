@@ -53,7 +53,7 @@ def make_learner(backend: str, seed: int, variant: str = "dqn"):
 
 
 def dqn_rows(ctx, variant: str, backend: str, ckpt_dir: Path | None, decisions=None,
-             suffix: str = "", splits=("val", "test")) -> list[dict]:
+             suffix: str = "", splits=("val", "test"), train_kw: dict | None = None) -> list[dict]:
     from rlcache.agents import dqn_train as T
     from rlcache.baselines.policies import Spec
     from rlcache.config import DQNConfig
@@ -68,7 +68,7 @@ def dqn_rows(ctx, variant: str, backend: str, ckpt_dir: Path | None, decisions=N
                                   buffer_size=max(decisions * 2, 2000))
     succ = SUCCESSOR.get(variant, "any")
     res = T.train_dqn(ctx, make_learner(backend, ctx.seed, variant), cfg, gamma=gamma,
-                      calib_requests=40_000 if not decisions else 4_000, successor=succ)
+                      calib_requests=40_000 if not decisions else 4_000, successor=succ, **(train_kw or {}))
     secs = time.time() - t0
     if ckpt_dir is not None:
         ckpt_dir.mkdir(parents=True, exist_ok=True)
@@ -83,7 +83,8 @@ def dqn_rows(ctx, variant: str, backend: str, ckpt_dir: Path | None, decisions=N
         r = evaluate_sim_policy(ctx, spec, split, policy=pol)
         r["notes"] = (("SMOKE-TEST " if decisions else "") + f"dqn variant={variant} gamma={gamma} backend={backend} decisions={res.decisions} "
                       f"epochs={res.epochs} grad_steps={res.gradient_steps} train_s={secs:.0f} "
-                      f"successor={succ} dropped_tail={res.diag.get('dropped_tail')} emitted={res.diag.get('emitted')} "
+                      f"successor={succ} n_inputs={res.diag.get('n_inputs')} finished_only={res.diag.get('finished_only')} "
+                      f"dropped_late={res.diag.get('dropped_late')} gate={ctx.cfg.reward.gate_enabled} util_mean={pol.util_sum / max(int(pol.action_hist.sum()), 1):.4f} dropped_tail={res.diag.get('dropped_tail')} emitted={res.diag.get('emitted')} "
                       f"last_loss={last[1]:.5f} last_Qmean={last[2]:.3f} last_Qmax={last[3]:.3f} "
                       f"base_eviction={ctx.cfg.cache.base_eviction} code={code_hash()}")
         rows.append(r)

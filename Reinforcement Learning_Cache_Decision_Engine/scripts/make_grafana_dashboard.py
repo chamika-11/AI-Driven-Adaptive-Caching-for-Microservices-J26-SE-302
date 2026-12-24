@@ -1,4 +1,6 @@
-"""Generate the Grafana dashboard JSON for the live replay (live/grafana/dashboards/rl_cache.json).
+"""Generate the Grafana dashboards for the live replay (live/grafana/dashboards/):
+    rl_cache.json            presentation view: JSON input -> process -> JSON output (embedded playground page) + the key evidence
+    rl_cache_technical.json  every panel (backup / deep dive)
 
     python scripts/make_grafana_dashboard.py
 Data source: Prometheus (uid "prom") scraping scripts/live_dashboard.py.  The dashboard depends only on metric names, so it works
@@ -8,7 +10,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "live" / "grafana" / "dashboards" / "rl_cache.json"
+OUT = ROOT / "live" / "grafana" / "dashboards" / "rl_cache.json"   # directory of both dashboards
 DS = {"type": "prometheus", "uid": "prom"}
 AGENT = "agent (RL model)"
 _id = [0]
@@ -80,11 +82,13 @@ def mix(dim, title, x, y, w, h):
               desc=f"Share of the chosen actions by {dim} over the last 30 s, for the policy picked in the drop-down above.")
 
 
-def table_recent(x, y, w, h):
+def table_recent(x, y, w, h, order=None):
     expr = (f'rlcache_recent_decision{{policy="{AGENT}"}} == on(policy) group_left '
             f'rlcache_recent_batch{{policy="{AGENT}"}}')
     excl = {k: True for k in ("Time", "Value", "__name__", "instance", "job", "batch", "policy", "choice")}
-    order = ["seq", "sim_time", "key", "size_bytes", "placement", "ttl_s", "priority", "q_score", "confidence"]
+    full = ["seq", "sim_time", "key", "size_bytes", "placement", "ttl_s", "priority", "q_score", "confidence"]
+    order = order or full
+    excl.update({k: True for k in full if k not in order})
     return {"id": _nid(), "type": "table", "title": "Decision log: what the model chose for the latest cache misses (newest first)",
             "description": "Each row is one cache miss. The model read the 19 inputs and picked where to store the item, how long to keep it (TTL) and its eviction priority. q_score = how good the model thinks this action is; confidence = share of the top action.",
             "datasource": DS, "gridPos": {"x": x, "y": y, "w": w, "h": h},
@@ -151,15 +155,61 @@ panels.append(bars("Whole replay so far: hit ratio", "rlcache_cum_hit_ratio", "{
 panels.append(bars("Whole replay so far: stale reads", "rlcache_cum_stale_rate", "{{policy}}", 8, y, 8, 7, mn=0))
 panels.append(bars("Whole replay so far: utility U", "rlcache_cum_utility", "{{policy}}", 16, y, 8, 7, unit="none", mn=0))
 
-dash = {
-    "uid": "rl-cache-live", "title": "RL cache decision engine - live replay", "tags": ["rl-cache"], "timezone": "browser",
-    "schemaVersion": 39, "version": 1, "editable": True, "refresh": "2s", "time": {"from": "now-5m", "to": "now"},
-    "templating": {"list": [{
-        "name": "policy", "label": "policy", "type": "query", "datasource": DS,
-        "query": {"query": "label_values(rlcache_action_total, policy)", "refId": "p"}, "refresh": 2,
-        "includeAll": False, "multi": False, "current": {"text": AGENT, "value": AGENT}, "sort": 1}]},
-    "annotations": {"list": []}, "panels": panels,
-}
-OUT.parent.mkdir(parents=True, exist_ok=True)
-OUT.write_text(json.dumps(dash, indent=1), encoding="utf-8")
-print("wrote", OUT, len(panels), "panels")
+def dashboard(uid, title, panels, templating=None, links=None, tags=("rl-cache",)):
+    return {"uid": uid, "title": title, "tags": list(tags), "timezone": "browser", "schemaVersion": 39, "version": 1,
+            "editable": True, "refresh": "2s", "time": {"from": "now-5m", "to": "now"},
+            "templating": {"list": templating or []}, "links": links or [], "annotations": {"list": []}, "panels": panels}
+
+
+def write(name, dash):
+    out = OUT.parent / name
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(dash, indent=1), encoding="utf-8")
+    print("wrote", out, len(dash["panels"]), "panels")
+
+
+# ---- 1) technical dashboard: every panel (backup / deep dive) -----------------------------------------------------------
+write("rl_cache_technical.json", dashboard(
+    "rl-cache-tech", "RL cache - technical details (all panels)", panels,
+    templating=[{"name": "policy", "label": "policy", "type": "query", "datasource": DS,
+                 "query": {"query": "label_values(rlcache_action_total, policy)", "refId": "p"}, "refresh": 2,
+                 "includeAll": False, "multi": False, "current": {"text": AGENT, "value": AGENT}, "sort": 1}],
+    links=[{"title": "Presentation view", "type": "link", "url": "/d/rl-cache-live", "icon": "dashboard"}]))
+
+# ---- 2) presentation dashboard: JSON in -> process -> JSON out + the evidence that matters ---------------------------------
+import argparse
+_ap = argparse.ArgumentParser()
+_ap.add_argument("--metrics-port", type=int, default=8000, help="port of the replay's HTTP server (the JSON page is embedded from it)")
+PLAYGROUND_URL = f"http://localhost:{_ap.parse_args().metrics_port}/playground"
+_id[0] = 0
+pp = []
+y = 0
+pp.append(text("", (
+    "## RL cache decision engine: JSON in, decision out\n"
+    "**What it is:** for every cache miss the model chooses *where* to store the item (local / Redis / both), *how long* to keep it (TTL) and its "
+    "*eviction priority*. **Below:** (1) a JSON request with 19 runtime numbers goes in, (2) the model scales them and scores 45 possible actions, "
+    "(3) a JSON decision comes out. Charts further down compare the model with simple rules on the same traffic."), 0, y, 24, 3))
+y += 3
+pp.append({"id": _nid(), "type": "text", "title": "", "transparent": True, "gridPos": {"x": 0, "y": y, "w": 24, "h": 21},
+           "options": {"mode": "html", "content":
+                       f'<iframe src="{PLAYGROUND_URL}" title="JSON in, decision out" style="width:100%;height:740px;border:0;border-radius:6px"></iframe>'}})
+y += 21
+pp.append(stat("Hit ratio now (model)", f'rlcache_window_hit_ratio{{policy="{AGENT}"}}', 0, y, 6, 4, desc="Reads served from the cache in the last ~10 s."))
+pp.append(stat("Stale reads now (model)", f'rlcache_window_stale_rate{{policy="{AGENT}"}}', 6, y, 6, 4, desc="Reads that returned an out-of-date copy (modelled)."))
+pp.append(stat("Decisions per second (model)", f'sum(rate(rlcache_decisions_total{{policy="{AGENT}"}}[10s]))', 12, y, 6, 4, unit="ops",
+               desc="Cache misses per real second that needed a decision (the replay is fast-forwarded)."))
+pp.append(stat("Replay progress", f'rlcache_progress_fraction{{policy="{AGENT}"}}', 18, y, 6, 4, kind="gauge", mn=0, mx=1))
+y += 4
+pp.append(table_recent(0, y, 24, 8, order=["seq", "key", "size_bytes", "placement", "ttl_s", "priority", "confidence"]))
+y += 8
+pp.append(ts("Hit ratio: model vs simple rules (higher is better)", [("rlcache_window_hit_ratio", "{{policy}}")], 0, y, 12, 8, mn=0, mx=1))
+pp.append(ts("Stale reads: model vs simple rules (lower is better)", [("rlcache_window_stale_rate", "{{policy}}")], 12, y, 12, 8, mn=0))
+y += 8
+pp.append(bars("Whole replay so far: utility U (higher is better)", "rlcache_cum_utility", "{{policy}}", 0, y, 12, 7, unit="none", mn=0,
+               desc="Utility U = hits + 0.5 x speed score - 3 x stale cost, per read."))
+pp.append(text("How to read the comparison", (
+    "The model and four simple rules replay the **same** requests in the simulator. Higher hit ratio and utility, and lower stale reads, are better.\n\n"
+    "**Honest result:** the strong simple rule (S3-FIFO with a 1-hour TTL) is ahead of the model in this replay and in the full evaluation. "
+    "The component is a validated, reproducible RL controller with a documented negative result, not a winner. All staleness is modelled, not measured."), 12, y, 12, 7))
+write("rl_cache.json", dashboard("rl-cache-live", "RL cache decision engine - presentation", pp,
+                                 links=[{"title": "Technical details", "type": "link", "url": "/d/rl-cache-tech", "icon": "dashboard"}]))

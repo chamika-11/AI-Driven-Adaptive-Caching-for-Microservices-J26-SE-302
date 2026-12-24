@@ -114,7 +114,7 @@ def _residents_at_last_decision(kind):
     return snap["res"], sim
 
 
-@pytest.mark.parametrize("kind,expect", [("fifo", {1, 2}), ("lru", {0, 2}), ("sieve", {0, 2}), ("s3fifo", {1, 2})])   # S3-FIFO: one hit (freq 1) is not > 1, so A is not promoted out of S
+@pytest.mark.parametrize("kind,expect", [("fifo", {1, 2}), ("lru", {0, 2}), ("lfu", {0, 2}), ("sieve", {0, 2}), ("s3fifo", {1, 2})])   # S3-FIFO: one hit (freq 1) is not > 1, so A is not promoted out of S
 def test_engine_eviction_choice_on_micro_trace(kind, expect):
     res, sim = _residents_at_last_decision(kind)
     assert res == expect, (kind, res)
@@ -127,7 +127,22 @@ def test_default_sampled_lru_is_unchanged_by_the_hooks():
         Simulator(mk([(0, 0, "r")]), _cfg("nonsense"), FixedActionPolicy.of(1, 1))
 
 
-@pytest.mark.parametrize("kind", ["lru", "fifo", "sieve", "s3fifo"])
+def test_lfu_evicts_lowest_count_then_least_recent_and_survives_removals():
+    e = EV.LFUEvictor(3)
+    cs = {k: C(k) for k in "ABC"}
+    for k in "ABC":
+        e.on_insert(cs[k])
+    e.on_hit(cs["A"]); e.on_hit(cs["A"]); e.on_hit(cs["C"])      # counts A 3, B 1, C 2
+    assert e.victim().key == "B"
+    e.on_remove(cs["B"])
+    assert e.victim().key == "C"
+    e.on_hit(cs["C"])                                            # tie A 3, C 3: A was touched longer ago
+    assert e.victim().key == "A"
+    from rlcache.baselines.policies import lfu_registry
+    assert [s.name for s in lfu_registry()] == ["evict:lfu/redis/3600s", "evict:lfu/both/3600s"]
+
+
+@pytest.mark.parametrize("kind", ["lru", "fifo", "lfu", "sieve", "s3fifo"])
 def test_invariants_and_capacity_on_a_random_trace(kind):
     from rlcache.config import WorkloadConfig
     from rlcache.sim.policy import RandomPolicy
