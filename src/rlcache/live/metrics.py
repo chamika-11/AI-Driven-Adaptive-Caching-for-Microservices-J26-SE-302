@@ -70,19 +70,41 @@ class MetricStore:
         return "\n".join(out) + "\n"
 
 
-def serve(store: MetricStore, port: int = 8000, host: str = "0.0.0.0") -> ThreadingHTTPServer:
+def serve(store: MetricStore, port: int = 8000, host: str = "0.0.0.0", routes: dict | None = None) -> ThreadingHTTPServer:
+    """``routes``: optional extra endpoints {("GET"|"POST", "/path"): fn(body: bytes) -> (status, content_type, bytes)}."""
+    routes = routes or {}
+
     class H(BaseHTTPRequestHandler):
+        def _send(self, status: int, ctype: str, body: bytes) -> None:
+            self.send_response(status)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _extra(self, method: str, body: bytes) -> bool:
+            fn = routes.get((method, self.path.split("?")[0]))
+            if fn is None:
+                return False
+            try:
+                self._send(*fn(body))
+            except Exception as e:                                  # noqa: BLE001  (a demo page must not kill the server)
+                self._send(500, "application/json", ('{"ok": false, "error": "%s"}' % type(e).__name__).encode())
+            return True
+
         def do_GET(self):                                           # noqa: N802
+            if self._extra("GET", b""):
+                return
             if self.path.split("?")[0] in ("/metrics", "/"):
-                body = store.render().encode()
-                self.send_response(200)
-                self.send_header("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
+                self._send(200, "text/plain; version=0.0.4; charset=utf-8", store.render().encode())
             else:
-                self.send_response(404)
-                self.end_headers()
+                self._send(404, "text/plain", b"")
+
+        def do_POST(self):                                          # noqa: N802
+            n = min(int(self.headers.get("Content-Length", 0) or 0), 1_000_000)
+            if not self._extra("POST", self.rfile.read(n)):
+                self._send(404, "text/plain", b"")
 
         def log_message(self, *a):                                  # silence per-request logging
             pass

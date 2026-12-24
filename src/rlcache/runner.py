@@ -31,13 +31,14 @@ def make_run(trace: Trace, cfg: Config, select: Callable[[np.ndarray, object], i
              seed: int = 0, learn_normalizer: bool = False, emit=None, keep: bool = False,
              l1_capacity_bytes: int | None = None, l2_capacity_bytes: int | None = None,
              check_invariants: bool = False, keep_closed: bool = False,
-             successor: str = "any") -> Run:
+             successor: str = "any", learn_until: float | None = None) -> Run:
     l1, l2 = resolve_capacities(trace, cfg.cache)
     l1 = l1 if l1_capacity_bytes is None else int(l1_capacity_bytes)
     l2 = l2 if l2_capacity_bytes is None else int(l2_capacity_bytes)
     tracker = FeatureTracker(trace.n_keys, cfg.features, predictor, normalizer)
     asm = TransitionAssembler(tracker, cfg.reward, l1 + l2, select, emit=emit,
-                              learn_normalizer=learn_normalizer, keep=keep, successor=successor)
+                              learn_normalizer=learn_normalizer, keep=keep, successor=successor,
+                              learn_until=learn_until)
     sim = Simulator(trace, cfg, asm, l1_capacity_bytes=l1, l2_capacity_bytes=l2, seed=seed,
                     observer=tracker, check_invariants=check_invariants, keep_closed=keep_closed,
                     record_latencies=False)

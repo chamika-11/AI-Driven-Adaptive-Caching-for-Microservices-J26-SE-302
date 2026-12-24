@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ..config import N_ACTIONS, N_FEATURES, DQNConfig
+from ..config import N_ACTIONS, N_FEATURES, TTL_BUCKETS_S, DQNConfig
 from ..evaluation import EvalContext
 from ..features import FeatureTracker, Normalizer
 from ..runner import make_run
@@ -46,7 +46,10 @@ class DQNResult:
 
 def train_dqn(ctx: EvalContext, learner, cfg: DQNConfig | None = None, gamma: float | None = None,
               total_decisions: int | None = None, calib_requests: int = 40_000,
-              log_every: int = 5_000, verbose: bool = False, successor: str = "any") -> DQNResult:
+              log_every: int = 5_000, verbose: bool = False, successor: str = "any",
+              inputs=None, finished_only: bool = False) -> DQNResult:
+    """``inputs``: live input names (None = all 19).  ``finished_only``: learn only from decisions taken at least
+    one longest-TTL before the end of each training pass (Addendum M12)."""
     cfg = cfg or DQNConfig()
     gamma = cfg.gamma if gamma is None else gamma
     total = cfg.total_decisions if total_decisions is None else total_decisions
@@ -60,6 +63,8 @@ def train_dqn(ctx: EvalContext, learner, cfg: DQNConfig | None = None, gamma: fl
     make_run(ctx.trace, ctx.cfg, lambda o, c: int(rng.integers(0, N_ACTIONS)), normalizer=norm,
              learn_normalizer=True, seed=seed, **kw).go(a0, min(b0, a0 + calib_requests))
     norm.freeze()
+    norm.set_inputs(inputs)
+    learn_until = float(ctx.trace.ts[b0 - 1]) - max(TTL_BUCKETS_S) if finished_only else None
 
     # ---- learning ----------------------------------------------------------------------------
     buf = ReplayBuffer(cfg.buffer_size, N_FEATURES, seed=seed)
@@ -91,23 +96,28 @@ def train_dqn(ctx: EvalContext, learner, cfg: DQNConfig | None = None, gamma: fl
     def emit(tr):
         buf.add(tr.s, tr.a, tr.r, tr.s2, False)       # continuing task: never terminal (R-S5)
 
-    dropped = {"tail": 0, "emitted": 0}
+    dropped = {"tail": 0, "emitted": 0, "late": 0, "trunc": 0}
     epochs = 0
     while state["n"] < total:
         run = make_run(ctx.trace, ctx.cfg, select, normalizer=norm, learn_normalizer=False,
-                       emit=emit, seed=seed * 1000 + epochs, successor=successor, **kw)
+                       emit=emit, seed=seed * 1000 + epochs, successor=successor,
+                       learn_until=learn_until, **kw)
         try:
             run.go(a0, b0)
         except _Stop:
             pass
         dropped["tail"] += run.asm.n_dropped_tail
         dropped["emitted"] += run.asm.n_emitted
+        dropped["late"] += run.asm.n_dropped_late
+        dropped["trunc"] += run.asm.n_dropped_truncated
         epochs += 1
         if epochs > 400:
             raise RuntimeError("training slice yields too few decisions")
     return DQNResult(learner, norm, state["n"], epochs, gamma, state["grad"], hist, curve,
                      {"buffer": len(buf), "dueling": getattr(learner, "dueling", True),
-                      "successor": successor, "dropped_tail": dropped["tail"], "emitted": dropped["emitted"]})
+                      "successor": successor, "dropped_tail": dropped["tail"], "emitted": dropped["emitted"],
+                      "dropped_late": dropped["late"], "dropped_truncated": dropped["trunc"],
+                      "finished_only": finished_only, "n_inputs": len(norm.inputs or range(N_FEATURES))})
 
 
 class GreedyDQNPolicy:
@@ -118,6 +128,7 @@ class GreedyDQNPolicy:
         self.net = NumpyDuelingQ.from_weights(w, dueling=bool(res.diag.get("dueling", True)))
         self.tracker = FeatureTracker(ctx.trace.n_keys, ctx.cfg.features, ctx.predictor, res.norm)
         self.action_hist = np.zeros(N_ACTIONS, dtype=np.int64)
+        self.util_sum = 0.0                              # cache fullness seen at decisions (Addendum M12, F2)
 
     def on_request(self, i, t, k, is_write, hit) -> None:
         self.tracker.on_request(i, t, k, is_write, hit)
@@ -126,6 +137,7 @@ class GreedyDQNPolicy:
         obs = self.tracker.observe(ctx, update_norm=False)
         a = int(np.argmax(self.net.q_values(obs)))
         self.action_hist[a] += 1
+        self.util_sum += float(obs[10])                  # utilisation: unscaled and never masked
         return a
 
 

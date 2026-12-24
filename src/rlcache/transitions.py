@@ -53,7 +53,8 @@ class TransitionAssembler:
     def __init__(self, tracker: FeatureTracker, weights: RewardWeights, cap_total_bytes: float,
                  select: Callable[[np.ndarray, object], int],
                  emit: Callable[[Transition], None] | None = None,
-                 learn_normalizer: bool = False, keep: bool = False, successor: str = "any"):
+                 learn_normalizer: bool = False, keep: bool = False, successor: str = "any",
+                 learn_until: float | None = None):
         if successor not in ("any", "same_key"):
             raise ValueError(f"successor must be 'any' or 'same_key', got {successor!r}")
         self.successor = successor
@@ -69,6 +70,10 @@ class TransitionAssembler:
         self.n_emitted = 0
         self.n_dropped_truncated = 0
         self.n_dropped_tail = 0
+        # Addendum M12: decisions taken after this time are not learned from, whatever their action, so
+        # every learned decision had the longest TTL's worth of time to finish before the run ends.
+        self.learn_until = learn_until
+        self.n_dropped_late = 0
 
     # ---- Simulator policy interface -----------------------------------------------------------
     def decide(self, ctx) -> int:
@@ -96,6 +101,9 @@ class TransitionAssembler:
     def on_close(self, ins: Insertion) -> None:
         if ins.close_reason == R_TRUNC or ins.payload is None:
             self.n_dropped_truncated += 1
+            return
+        if self.learn_until is not None and ins.t_decision > self.learn_until:
+            self.n_dropped_late += 1
             return
         s, a = ins.payload
         # utilisation at decision time is feature #10, which the normaliser leaves unscaled
