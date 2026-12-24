@@ -5,6 +5,7 @@ The default ``sampled_lru`` (Redis-style approximate LRU with the eviction-prior
 
 * ``lru``    exact LRU (hit moves to the MRU end).
 * ``fifo``   insertion order, hits ignored.
+* ``lfu``    least frequently used since insertion; ties go to the least recently used (the proposal's LFU baseline).
 * ``sieve``  Zhang et al., NSDI'24: FIFO queue + a hand that sweeps from the oldest to the newest object; an
              object with its visited bit set gets the bit cleared and is retained (lazy promotion), the first
              unvisited object is evicted (quick demotion); the hand continues from the evicted object's
@@ -22,6 +23,7 @@ removal: eviction, expiry, invalidation), ``victim() -> copy``.
 """
 from __future__ import annotations
 
+import heapq
 from collections import OrderedDict
 
 
@@ -45,6 +47,38 @@ class LRUEvictor:
 class FIFOEvictor(LRUEvictor):
     def on_hit(self, c) -> None:
         pass
+
+
+class LFUEvictor:
+    """Lazy heap of (frequency, last-touch tick, key); entries made stale by a later hit or a removal are skipped."""
+
+    def __init__(self, cap: int):
+        self.cur: dict[int, tuple] = {}                 # key -> (freq, tick, copy)
+        self.heap: list[tuple] = []
+        self.tick = 0
+
+    def _push(self, c, freq: int) -> None:
+        self.tick += 1
+        self.cur[c.key] = (freq, self.tick, c)
+        # shortcut: one heap entry per hit, cleaned only when it reaches the top; compact the heap if runs go far beyond ~10M requests
+        heapq.heappush(self.heap, (freq, self.tick, c.key))
+
+    def on_insert(self, c) -> None:
+        self._push(c, 1)
+
+    def on_hit(self, c) -> None:
+        self._push(c, self.cur[c.key][0] + 1)
+
+    def on_remove(self, c) -> None:
+        self.cur.pop(c.key, None)
+
+    def victim(self):
+        while True:
+            _, tick, k = self.heap[0]
+            e = self.cur.get(k)
+            if e is not None and e[1] == tick:
+                return e[2]
+            heapq.heappop(self.heap)
 
 
 class SieveEvictor:
@@ -169,5 +203,5 @@ class S3FIFOEvictor:
             return c
 
 
-EVICTORS = {"lru": LRUEvictor, "fifo": FIFOEvictor, "sieve": SieveEvictor, "s3fifo": S3FIFOEvictor}
+EVICTORS = {"lru": LRUEvictor, "fifo": FIFOEvictor, "lfu": LFUEvictor, "sieve": SieveEvictor, "s3fifo": S3FIFOEvictor}
 DEFAULT = "sampled_lru"

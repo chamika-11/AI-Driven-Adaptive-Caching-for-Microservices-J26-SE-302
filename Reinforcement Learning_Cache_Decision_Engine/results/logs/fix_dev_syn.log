@@ -1,0 +1,81 @@
+train seed 130 dqn:main@s3fifo+fix15: +1 rows (350s)
+train seed 130 dqn:main@s3fifo+fix19: +1 rows (373s)
+train seed 130 dqn:bandit@s3fifo+fix19: +1 rows (377s)
+train seed 130 dqn:bandit@s3fifo+fix15: +1 rows (673s)
+train seed 131 dqn:main@s3fifo+fix19: +1 rows (703s)
+train seed 131 dqn:bandit@s3fifo+fix19: +1 rows (715s)
+train seed 131 dqn:main@s3fifo+fix15: +1 rows (1048s)
+train seed 131 dqn:bandit@s3fifo+fix15: +1 rows (1079s)
+train seed 132 dqn:main@s3fifo+fix19: +1 rows (1082s)
+train seed 132 dqn:bandit@s3fifo+fix19: +1 rows (1398s)
+train seed 132 dqn:main@s3fifo+fix15: +1 rows (1436s)
+train seed 132 dqn:bandit@s3fifo+fix15: +1 rows (1442s)
+train seed 133 dqn:main@s3fifo+fix19: +1 rows (1756s)
+train seed 133 dqn:bandit@s3fifo+fix19: +1 rows (1808s)
+train seed 133 dqn:main@s3fifo+fix15: +1 rows (1812s)
+train seed 133 dqn:bandit@s3fifo+fix15: +1 rows (2112s)
+train seed 134 dqn:main@s3fifo+fix19: +1 rows (2158s)
+train seed 134 dqn:bandit@s3fifo+fix19: +1 rows (2162s)
+train seed 134 dqn:main@s3fifo+fix15: +1 rows (2456s)
+train seed 134 dqn:bandit@s3fifo+fix15: +1 rows (2491s)
+train seed 135 dqn:main@s3fifo+fix19: +1 rows (2495s)
+train seed 135 dqn:bandit@s3fifo+fix19: +1 rows (2730s)
+train seed 135 dqn:main@s3fifo+fix15: +1 rows (2766s)
+train seed 135 dqn:bandit@s3fifo+fix15: +1 rows (2771s)
+train seed 136 dqn:main@s3fifo+fix19: +1 rows (3004s)
+train seed 136 dqn:bandit@s3fifo+fix19: +1 rows (3051s)
+train seed 136 dqn:main@s3fifo+fix15: +1 rows (3059s)
+train seed 136 dqn:bandit@s3fifo+fix15: +1 rows (3366s)
+train seed 137 dqn:main@s3fifo+fix19: +1 rows (3406s)
+train seed 137 dqn:bandit@s3fifo+fix19: +1 rows (3412s)
+train seed 137 dqn:main@s3fifo+fix15: +1 rows (3786s)
+train seed 137 dqn:bandit@s3fifo+fix15: +1 rows (3845s)
+train seed 138 dqn:main@s3fifo+fix19: +1 rows (3849s)
+train seed 138 dqn:bandit@s3fifo+fix19: +1 rows (4149s)
+train seed 138 dqn:main@s3fifo+fix15: +1 rows (4184s)
+train seed 138 dqn:bandit@s3fifo+fix15: +1 rows (4189s)
+train seed 139 dqn:main@s3fifo+fix19: +1 rows (4421s)
+train seed 139 dqn:bandit@s3fifo+fix19: +1 rows (4471s)
+train seed 139 dqn:main@s3fifo+fix15: +1 rows (4476s)
+refs seed 130 refs: +11 rows (4480s)
+refs seed 131 refs: +11 rows (4484s)
+refs seed 132 refs: +11 rows (4488s)
+refs seed 133 refs: +11 rows (4492s)
+refs seed 134 refs: +11 rows (4496s)
+refs seed 135 refs: +11 rows (4500s)
+refs seed 136 refs: +11 rows (4505s)
+refs seed 137 refs: +11 rows (4509s)
+refs seed 138 refs: +11 rows (4513s)
+refs seed 139 refs: +11 rows (4517s)
+train seed 139 dqn:bandit@s3fifo+fix15: +1 rows (4701s)
+wrote 150 new rows to results\dqn_fix_dev.csv in 4701s
+
+## Addendum M12, dqn_fix_dev.csv: paired dU on the validation slice, reference evict:s3fifo/redis/3600s
+arm                             n   mean dU                95% CI   pos  p(sign-flip)  fullness
+dqn:main@s3fifo+fix19          10    0.0024     [-0.0044, 0.0092]   5/10        0.2510     0.937
+dqn:bandit@s3fifo+fix19        10    0.0043     [-0.0095, 0.0153]   6/10        0.2645     0.951
+dqn:main@s3fifo+fix15          10   -0.0108     [-0.0357, 0.0048]   5/10        0.7236     0.902
+dqn:bandit@s3fifo+fix15        10    0.0036     [-0.0014, 0.0097]   4/10        0.1459     0.951
+  dqn:bandit@s3fifo+fix15: F1 fail (Holm no), F2 True
+  dqn:main@s3fifo+fix19: F1 fail (Holm no), F2 True
+  dqn:bandit@s3fifo+fix19: F1 fail (Holm no), F2 True
+  dqn:main@s3fifo+fix15: F1 fail (Holm no), F2 True
+  F3 dqn: U(15 inputs) - U(19 inputs) = -0.0132 [-0.0397, 0.0042] -> keep 19
+  F3 dqn_bandit: U(15 inputs) - U(19 inputs) = -0.0007 [-0.0114, 0.0119] -> keep 19
+
+context, seed means (U / OHR / stale%):
+  dqn:bandit@s3fifo+fix15             0.7471  0.4315   1.750
+  dqn:bandit@s3fifo+fix19             0.7478  0.4361   1.784
+  dqn:main@s3fifo+fix15               0.7327  0.4264   2.401
+  dqn:main@s3fifo+fix19               0.7459  0.4336   2.192
+  evict:s3fifo/both/120s              0.7150  0.4025   0.529
+  evict:s3fifo/both/30s               0.6534  0.3519   0.186
+  evict:s3fifo/both/3600s             0.7430  0.4297   2.472
+  evict:s3fifo/both/600s              0.7391  0.4252   1.382
+  evict:s3fifo/redis/120s             0.7179  0.4039   0.382
+  evict:s3fifo/redis/30s              0.6556  0.3536   0.123
+  evict:s3fifo/redis/3600s            0.7435  0.4302   2.257
+  evict:s3fifo/redis/600s             0.7400  0.4257   1.167
+  fixed:redis/3600s/normal            0.6216  0.3261   0.313
+  place_size:p25@s3fifo               0.7580  0.4518   2.606
+  random:45                           0.6363  0.3393   0.457

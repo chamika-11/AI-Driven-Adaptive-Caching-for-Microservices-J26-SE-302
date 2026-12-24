@@ -117,6 +117,11 @@ STATE_LADDER: dict[str, tuple[str, ...]] = {
     "S5": FEATURE_NAMES,
 }
 
+# Addendum M12: reduced input set.  The three window counts and backend_load each changed <= 4% of decisions
+# in a knock-out check (PROJECT_STATUS_AND_PLAN.md 6.3); they are fixed at 0, the other 15 stay live.
+DROPPED_M12: tuple[str, ...] = ("count_10", "count_100", "count_1000", "backend_load")
+INPUTS_15: tuple[str, ...] = tuple(n for n in FEATURE_NAMES if n not in DROPPED_M12)
+
 
 def _self_check() -> None:
     assert len(FEATURES) == N_FEATURES

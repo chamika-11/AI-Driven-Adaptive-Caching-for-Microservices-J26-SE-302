@@ -1,0 +1,42 @@
+{
+  "ok": true,
+  "request_id": "r-000123",
+  "key": "q:q:1:8WTwl7huJeQ",
+  "action_id": 29,
+  "decision": {
+    "placement": "redis",
+    "ttl_seconds": 3600,
+    "eviction_priority": "high"
+  },
+  "diagnostics": {
+    "q_score": 0.743899,
+    "confidence": 0.142693,
+    "runner_up": [
+      {
+        "action_id": 22,
+        "placement": "redis",
+        "ttl_seconds": 120,
+        "eviction_priority": "normal",
+        "q_score": 0.721564
+      },
+      {
+        "action_id": 21,
+        "placement": "redis",
+        "ttl_seconds": 120,
+        "eviction_priority": "low",
+        "q_score": 0.711353
+      },
+      {
+        "action_id": 28,
+        "placement": "redis",
+        "ttl_seconds": 3600,
+        "eviction_priority": "normal",
+        "q_score": 0.685935
+      }
+    ]
+  },
+  "model": {
+    "checkpoint": "real_cluster52.000-002_k1_dqn_cap0.01_s0.npz",
+    "n_actions": 45
+  }
+}

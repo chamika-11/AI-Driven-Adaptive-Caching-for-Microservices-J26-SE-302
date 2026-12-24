@@ -1,15 +1,18 @@
 # Live dashboard: Prometheus (scrapes the simulator's metrics) + Grafana (the dashboard).
-#   1) python scripts/live_dashboard.py ...        (serves http://localhost:8000/metrics)
+# Easiest: powershell -ExecutionPolicy Bypass -File live\start_demo.ps1   (picks free ports, starts everything, opens the browser)
+# By hand (default ports):
+#   1) python scripts/live_dashboard.py ...        (serves http://localhost:8000/metrics and the JSON playground /playground)
 #   2) docker compose -f live/docker-compose.yml up -d
-#   3) open http://localhost:3000   (no login needed; dashboard "RL cache decision engine - live replay")
+#   3) open http://localhost:3000   (no login needed; presentation dashboard "RL cache decision engine - presentation")
+# Ports can be moved when another program uses them: GRAFANA_PORT, PROM_PORT, PROM_CONFIG (see start_demo.ps1).
 services:
   prometheus:
     image: prom/prometheus:v2.54.1
     command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=2h"]
     volumes:
-      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ${PROM_CONFIG:-./prometheus.yml}:/etc/prometheus/prometheus.yml:ro
     ports:
-      - "9090:9090"
+      - "${PROM_PORT:-9090}:9090"
     extra_hosts:
       - "host.docker.internal:host-gateway"
   grafana:
@@ -21,9 +24,10 @@ services:
       GF_AUTH_DISABLE_LOGIN_FORM: "true"
       GF_USERS_DEFAULT_THEME: "dark"
       GF_DASHBOARDS_MIN_REFRESH_INTERVAL: "1s"
+      GF_PANELS_DISABLE_SANITIZE_HTML: "true"   # lets the presentation dashboard embed the JSON playground page (local demo only)
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/rl_cache.json
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports:
-      - "3000:3000"
+      - "${GRAFANA_PORT:-3000}:3000"

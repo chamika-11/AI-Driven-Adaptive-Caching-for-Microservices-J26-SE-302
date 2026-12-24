@@ -97,3 +97,26 @@ def test_decision_log_is_published_as_a_replaceable_batch(tmp_path):
     batch = st.get("rlcache_recent_batch", policy="agent")
     assert all(ln.rstrip().endswith(f" {batch:g}") for ln in rows)    # value == current batch number
     assert 'placement="' in rows[0] and 'ttl_s="' in rows[0] and 'priority="' in rows[0]
+
+
+def test_live_agent_request_json_reproduces_its_last_decision(tmp_path):
+    """The JSON request the dashboard page shows, sent through the JSON interface, gives the decision the simulator took."""
+    from rlcache.agents import dqn_train as T
+    from rlcache.agents.qnet_numpy import NumpyDuelingQ
+    from rlcache.serving.json_api import JsonDecider
+    ctx = _ctx(4)
+    cfg = DQNConfig(total_decisions=1_500, learning_starts=300, buffer_size=3_000, batch_size=32)
+    res = T.train_dqn(ctx, NumpyDuelingQ(hidden=16, seed=3), cfg, calib_requests=2_000, log_every=400)
+    path = tmp_path / "m.npz"
+    T.save_checkpoint(path, res, {"seed": 4})
+    make, _ = load_agent(str(path), ctx)
+    r = LiveRunner("agent", ctx, make, MetricStore(), speed=1e9, agent=True, publish_every_s=0.0)
+    r.start(); r.join(timeout=120)
+    assert r.error is None
+    pol = r._pol
+    req = pol.latest_request
+    assert req is not None and len(req["features"]) == 19
+    out = JsonDecider(path).decide(req)
+    last = pol.recent[-1]
+    assert (out["decision"]["placement"], out["decision"]["ttl_seconds"], out["decision"]["eviction_priority"]) == \
+        (last["placement"], last["ttl"], last["priority"])

@@ -90,19 +90,34 @@ class Normalizer:
         self.edc_max = 1.0
         self.z = {n: _EmaZ(self.cfg.norm_ema_alpha) for n in _ZSCORE_FEATURES}
         self._den_rec = math.log1p(self.cfg.recency_max_s)
+        self.inputs: tuple[str, ...] | None = None      # None = all 19 live
+        self._mask: np.ndarray | None = None
+
+    def set_inputs(self, names) -> None:
+        """Keep only ``names`` live; every other input is fixed at 0 (Addendum M12).  Saved in the checkpoint."""
+        if names is None or set(names) == set(FEATURE_NAMES):
+            self.inputs = self._mask = None
+            return
+        unknown = [n for n in names if n not in _I]
+        if unknown or "utilisation" not in names:       # the reward reads utilisation from the observation
+            raise ValueError(f"bad input set: unknown {unknown}; 'utilisation' must stay live")
+        self.inputs = tuple(n for n in FEATURE_NAMES if n in names)
+        self._mask = np.array([n in names for n in FEATURE_NAMES], dtype=np.float32)
 
     def freeze(self) -> None:
         self.frozen = True
 
     def state_dict(self) -> dict[str, Any]:
         return {"frozen": self.frozen, "size_max": self.size_max, "edc_max": self.edc_max,
-                "z": {k: v.to_dict() for k, v in self.z.items()}}
+                "z": {k: v.to_dict() for k, v in self.z.items()},
+                "inputs": list(self.inputs) if self.inputs else None}
 
     def load_state_dict(self, d: dict[str, Any]) -> None:
         self.frozen = bool(d["frozen"])
         self.size_max, self.edc_max = float(d["size_max"]), float(d["edc_max"])
         for k, v in d["z"].items():
             self.z[k].load(v)
+        self.set_inputs(d.get("inputs"))                # absent in checkpoints older than M12 = all 19
 
     def transform(self, raw: np.ndarray, update: bool = False) -> np.ndarray:
         """``raw`` is the 19-vector of physical values (see FeatureTracker.raw)."""
@@ -134,6 +149,8 @@ class Normalizer:
             out[_I[name]] = min(1.0, max(0.0, raw[_I[name]]))
         out[_I["rate_cov_10s"]] = min(1.0, max(0.0, raw[_I["rate_cov_10s"]]))
         out[_I["rate_cov_300s"]] = min(1.0, max(0.0, raw[_I["rate_cov_300s"]]))
+        if self._mask is not None:
+            out *= self._mask
         return out
 
 
