@@ -22,6 +22,8 @@
 //   - No Express, React, MongoDB, or browser-specific API dependencies.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import type { LoadEstimationInput, LoadProfile } from "../load/load-estimation.js";
+
 // ── Enums (string-literal unions) ────────────────────────────────────────────
 
 /**
@@ -149,6 +151,9 @@ export interface ScheduledEvent {
   /** Anticipated traffic load during the event. */
   expectedLoad?: ExpectedLoad;
 
+  /** Traffic calculation that produced `expectedLoad` (absent for heuristic estimates). */
+  loadProfile?: LoadProfile;
+
   /** Scheduling priority for resource-allocation decisions. */
   priority?: EventPriority;
 
@@ -157,7 +162,23 @@ export interface ScheduledEvent {
    * prewarm activities (e.g. cache population).
    * Must be a non-negative integer.
    */
+  /** Minutes before startTime to begin prewarm activities. */
   prewarmWindowMinutes: number;
+
+  /** Stable external identifier (e.g. iCalendar UID). */
+  externalId?: string;
+
+  /** Recurrence occurrence identifier (e.g. {UID}_{date}). */
+  occurrenceId?: string;
+
+  /** Recurrence rule (e.g. RRULE:FREQ=WEEKLY). */
+  recurrenceRule?: string;
+
+  /** Location or URL associated with the event. */
+  location?: string;
+
+  /** Source origin of the event record. */
+  source?: "MANUAL" | "CALENDAR_IMPORT" | "API";
 
   /**
    * Lifecycle status of the event.
@@ -188,9 +209,16 @@ export interface CreateScheduledEventInput {
   /** ISO 8601 datetime string with timezone. */
   endTime: string;
   expectedLoad?: ExpectedLoad;
+  /** Traffic inputs; when present the server derives `expectedLoad` from them. */
+  loadEstimation?: LoadEstimationInput;
   priority?: EventPriority;
   /** Non-negative integer — minutes before startTime to begin prewarm. */
   prewarmWindowMinutes: number;
+  externalId?: string;
+  occurrenceId?: string;
+  recurrenceRule?: string;
+  location?: string;
+  source?: "MANUAL" | "CALENDAR_IMPORT" | "API";
 }
 
 /**

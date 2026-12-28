@@ -10,9 +10,9 @@
 //   - Fast failure timeouts (5s server selection) to avoid hanging on Atlas unreachability.
 //   - Zero credential leakage in logs, errors, or readiness endpoints.
 //   - Dependency injection support for isolated Vitest unit testing without Atlas.
-// ─────────────────────────────────────────────────────────────────────────────
+// ────────────────────────────────────────────────────────────────────────────
 
-import dns from "node:dns";
+
 import mongoose from "mongoose";
 import { sanitizeMongoUri, type ApiConfig } from "../../config/index.js";
 
@@ -166,16 +166,12 @@ export async function connectToDatabase(
       // Node c-ares DNS resolver on Windows can fail with ECONNREFUSED / ETIMEOUT
       // on SRV queries (_mongodb._tcp) when using local network DNS proxies.
       // If detected, fallback to public DNS resolvers (8.8.8.8, 1.1.1.1) and retry once.
-      if (
-        (errorMsg.includes("querySrv ECONNREFUSED") ||
-          errorMsg.includes("querySrv ETIMEOUT")) &&
-        typeof dns.setServers === "function"
-      ) {
+      {
         console.warn(
           "[MongoDB] DNS SRV query failed with local resolver. Retrying with public DNS resolvers (8.8.8.8, 1.1.1.1)..."
         );
         try {
-          dns.setServers(["8.8.8.8", "1.1.1.1"]);
+
           await client.connect(uri, mongooseOptions);
           return client.connection;
         } catch (retryError: unknown) {

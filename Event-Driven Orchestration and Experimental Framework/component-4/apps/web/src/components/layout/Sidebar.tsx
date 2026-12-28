@@ -7,7 +7,7 @@
 
 import React from "react";
 
-export type NavTab = "dashboard" | "events" | "api-docs" | "settings";
+export type NavTab = "dashboard" | "events" | "features" | "api-docs" | "settings";
 
 interface SidebarProps {
   activeTab: NavTab;
@@ -112,6 +112,37 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </svg>
             </span>
             <span className="nav-label">Events</span>
+          </button>
+
+          <button
+            type="button"
+            className={`nav-item ${activeTab === "features" ? "nav-item-active" : ""}`}
+            onClick={() => handleNavClick("features")}
+            aria-current={activeTab === "features" ? "page" : undefined}
+          >
+            <span className="nav-icon" aria-hidden="true">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+              </svg>
+            </span>
+            <span className="nav-label">Feature Store</span>
+            <span
+              className="nav-badge-pill"
+              style={{
+                background: "rgba(16, 185, 129, 0.2)",
+                color: "#10b981",
+                fontWeight: 600,
+              }}
+            >
+              v1.0
+            </span>
           </button>
 
           <div className="nav-section-label" style={{ marginTop: "1.5rem" }}>

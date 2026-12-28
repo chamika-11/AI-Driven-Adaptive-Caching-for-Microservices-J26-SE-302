@@ -381,9 +381,14 @@ describe("Part 3.3 — Create and Edit Events", () => {
       fireEvent.change(within(modal).getByLabelText(/end date & time/i), {
         target: { value: "2026-11-25T17:00" },
       });
-      fireEvent.change(within(modal).getByLabelText(/expected traffic load/i), {
-        target: { value: "HIGH" },
-      });
+      // Expected load is derived from traffic inputs: 15000 x 70% x 10 / (15 x 60) = 116.67 req/s = 5.83x of 20 req/s -> HIGH
+      fireEvent.click(within(modal).getByLabelText(/calculate from traffic inputs/i));
+      fireEvent.change(within(modal).getByLabelText(/expected users/i), { target: { value: "15000" } });
+      fireEvent.change(within(modal).getByLabelText(/active at peak/i), { target: { value: "70" } });
+      fireEvent.change(within(modal).getByLabelText(/peak arrival window/i), { target: { value: "15" } });
+      fireEvent.change(within(modal).getByLabelText(/requests per user/i), { target: { value: "10" } });
+      fireEvent.change(within(modal).getByLabelText(/normal baseline traffic/i), { target: { value: "20" } });
+      expect(within(modal).getByLabelText("Expected Traffic Load")).toHaveTextContent("HIGH");
       fireEvent.change(within(modal).getByLabelText(/scheduling priority/i), {
         target: { value: "CRITICAL" },
       });
@@ -403,6 +408,13 @@ describe("Part 3.3 — Create and Edit Events", () => {
       expect(capturedPayload!.eventName).toBe("End Semester Examination 2026");
       expect(capturedPayload!.eventType).toBe("REGISTRATION");
       expect(capturedPayload!.expectedLoad).toBe("HIGH");
+      expect(capturedPayload!.loadEstimation).toEqual({
+        expectedUsers: 15000,
+        peakParticipationPercent: 70,
+        peakArrivalWindowMinutes: 15,
+        requestsPerUser: 10,
+        baselineRequestsPerSecond: 20,
+      });
       expect(capturedPayload!.priority).toBe("CRITICAL");
       expect(capturedPayload!.prewarmWindowMinutes).toBe(60);
       expect(capturedPayload!.description).toBe("Annual student course enrollment window");
@@ -547,7 +559,7 @@ describe("Part 3.3 — Create and Edit Events", () => {
       // Check preloaded form inputs
       expect(within(modal).getByLabelText(/event name/i)).toHaveValue(FIXTURE_RESULT_RELEASE.eventName);
       expect(within(modal).getByLabelText(/event type/i)).toHaveValue(FIXTURE_RESULT_RELEASE.eventType);
-      expect(within(modal).getByLabelText(/expected traffic load/i)).toHaveValue(FIXTURE_RESULT_RELEASE.expectedLoad);
+      expect(within(modal).getByLabelText("Expected Traffic Load")).toHaveTextContent(FIXTURE_RESULT_RELEASE.expectedLoad!);
       expect(within(modal).getByLabelText(/scheduling priority/i)).toHaveValue(FIXTURE_RESULT_RELEASE.priority);
       expect(within(modal).getByLabelText(/prewarm window/i)).toHaveValue(FIXTURE_RESULT_RELEASE.prewarmWindowMinutes);
       expect(within(modal).getByLabelText(/description/i)).toHaveValue(FIXTURE_RESULT_RELEASE.description);

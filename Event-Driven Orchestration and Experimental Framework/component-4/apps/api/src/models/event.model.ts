@@ -33,6 +33,7 @@ import {
   PREWARM_WINDOW_MAX_MINUTES,
   type EventType,
   type ExpectedLoad,
+  type LoadProfile,
   type EventPriority,
   type EventStatus,
   type ScheduledEvent,
@@ -49,8 +50,14 @@ export interface IScheduledEvent {
   startTime: Date;
   endTime: Date;
   expectedLoad?: ExpectedLoad;
+  loadProfile?: LoadProfile;
   priority?: EventPriority;
   prewarmWindowMinutes: number;
+  externalId?: string;
+  occurrenceId?: string;
+  recurrenceRule?: string;
+  location?: string;
+  source?: "MANUAL" | "CALENDAR_IMPORT" | "API";
   status: EventStatus;
   createdAt: Date;
   updatedAt: Date;
@@ -136,6 +143,25 @@ export const scheduledEventSchema = new Schema<IScheduledEventDocument>(
       },
     },
 
+    loadProfile: {
+      type: new Schema(
+        {
+          expectedUsers: { type: Number, required: true },
+          peakParticipationPercent: { type: Number, required: true },
+          peakArrivalWindowMinutes: { type: Number, required: true },
+          requestsPerUser: { type: Number, required: true },
+          baselineRequestsPerSecond: { type: Number, required: true },
+          estimatedPeakRps: { type: Number, required: true },
+          loadMultiplier: { type: Number, required: true },
+          derivedLevel: { type: String, enum: EXPECTED_LOADS, required: true },
+          method: { type: String, enum: ["TRAFFIC_MULTIPLIER"], required: true },
+          modelVersion: { type: String, required: true },
+        },
+        { _id: false }
+      ),
+      required: false,
+    },
+
     priority: {
       type: String,
       enum: {
@@ -159,6 +185,37 @@ export const scheduledEventSchema = new Schema<IScheduledEventDocument>(
       },
     },
 
+    externalId: {
+      type: String,
+      trim: true,
+      maxlength: 256,
+      index: true,
+    },
+
+    occurrenceId: {
+      type: String,
+      trim: true,
+      maxlength: 256,
+    },
+
+    recurrenceRule: {
+      type: String,
+      trim: true,
+      maxlength: 1024,
+    },
+
+    location: {
+      type: String,
+      trim: true,
+      maxlength: 512,
+    },
+
+    source: {
+      type: String,
+      enum: ["MANUAL", "CALENDAR_IMPORT", "API"],
+      default: "MANUAL",
+    },
+
     status: {
       type: String,
       required: [true, "status is required"],
@@ -180,9 +237,8 @@ export const scheduledEventSchema = new Schema<IScheduledEventDocument>(
 // Note: eventId uniqueness is declared inline on the field (`unique: true`).
 //
 // Compound index for event querying and scheduling triggers:
-// Query Pattern: Finding events by lifecycle state (e.g. status: "SCHEDULED" or "PROCESSING")
-// ordered chronologically by startTime for prewarm window detection and event pipeline execution.
 scheduledEventSchema.index({ status: 1, startTime: 1 });
+scheduledEventSchema.index({ externalId: 1, occurrenceId: 1 });
 
 // ── Contract Mapping Boundary ────────────────────────────────────────────────
 
@@ -227,8 +283,27 @@ export function mapDocumentToScheduledEvent(
   if (doc.expectedLoad !== undefined && doc.expectedLoad !== null) {
     event.expectedLoad = doc.expectedLoad;
   }
+  if (doc.loadProfile !== undefined && doc.loadProfile !== null) {
+    const lp = doc.loadProfile as unknown as { toObject?: () => LoadProfile };
+    event.loadProfile = typeof lp.toObject === "function" ? lp.toObject() : (doc.loadProfile as LoadProfile);
+  }
   if (doc.priority !== undefined && doc.priority !== null) {
     event.priority = doc.priority;
+  }
+  if (doc.externalId !== undefined && doc.externalId !== null) {
+    event.externalId = doc.externalId;
+  }
+  if (doc.occurrenceId !== undefined && doc.occurrenceId !== null) {
+    event.occurrenceId = doc.occurrenceId;
+  }
+  if (doc.recurrenceRule !== undefined && doc.recurrenceRule !== null) {
+    event.recurrenceRule = doc.recurrenceRule;
+  }
+  if (doc.location !== undefined && doc.location !== null) {
+    event.location = doc.location;
+  }
+  if (doc.source !== undefined && doc.source !== null) {
+    event.source = doc.source;
   }
 
   return event;

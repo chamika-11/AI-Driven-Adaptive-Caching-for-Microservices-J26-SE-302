@@ -11,10 +11,17 @@ import {
   EVENT_TYPES,
   EXPECTED_LOADS,
   EVENT_PRIORITIES,
+  LOAD_MULTIPLIER_THRESHOLDS,
+  DEFAULT_BASELINE_RPS,
+  DEFAULT_REQUESTS_PER_USER,
+  LoadEstimationInputSchema,
+  computeLoadProfile,
+  estimateLoadFromEventType,
   CreateScheduledEventInputSchema,
   UpdateScheduledEventInputSchema,
   type EventType,
   type ExpectedLoad,
+  type LoadEstimationInput,
   type EventPriority,
   type ScheduledEvent,
   type CreateScheduledEventInput,
@@ -53,6 +60,12 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
   const [endTime, setEndTime] = useState<string>("");
   const [expectedLoad, setExpectedLoad] = useState<ExpectedLoad | "">("");
   const [priority, setPriority] = useState<EventPriority | "">("");
+  const [loadMode, setLoadMode] = useState<"calculate" | "estimate">("estimate");
+  const [expectedUsers, setExpectedUsers] = useState<string>("");
+  const [participation, setParticipation] = useState<string>("");
+  const [arrivalWindow, setArrivalWindow] = useState<string>("");
+  const [requestsPerUser, setRequestsPerUser] = useState<string>(String(DEFAULT_REQUESTS_PER_USER));
+  const [baselineRps, setBaselineRps] = useState<string>(String(DEFAULT_BASELINE_RPS));
   const [prewarmWindowMinutes, setPrewarmWindowMinutes] = useState<string>("30");
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -79,6 +92,13 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
       setStartTime(isoToDatetimeLocal(initialEvent.startTime));
       setEndTime(isoToDatetimeLocal(initialEvent.endTime));
       setExpectedLoad(initialEvent.expectedLoad ?? "");
+      const lp = initialEvent.loadProfile;
+      setLoadMode(lp ? "calculate" : "estimate");
+      setExpectedUsers(lp ? String(lp.expectedUsers) : "");
+      setParticipation(lp ? String(lp.peakParticipationPercent) : "");
+      setArrivalWindow(lp ? String(lp.peakArrivalWindowMinutes) : "");
+      setRequestsPerUser(lp ? String(lp.requestsPerUser) : String(DEFAULT_REQUESTS_PER_USER));
+      setBaselineRps(lp ? String(lp.baselineRequestsPerSecond) : String(DEFAULT_BASELINE_RPS));
       setPriority(initialEvent.priority ?? "");
       setPrewarmWindowMinutes(String(initialEvent.prewarmWindowMinutes));
     } else {
@@ -88,6 +108,12 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
       setStartTime("");
       setEndTime("");
       setExpectedLoad("");
+      setLoadMode("estimate");
+      setExpectedUsers("");
+      setParticipation("");
+      setArrivalWindow("");
+      setRequestsPerUser(String(DEFAULT_REQUESTS_PER_USER));
+      setBaselineRps(String(DEFAULT_BASELINE_RPS));
       setPriority("");
       setPrewarmWindowMinutes("30");
     }
@@ -115,6 +141,33 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
   if (!isOpen) return null;
 
   const timezoneLabel = getLocalTimezoneLabel();
+
+  // Live load calculation (same shared formula the server uses).
+  const loadInputParse = LoadEstimationInputSchema.safeParse({
+    expectedUsers: Number(expectedUsers),
+    peakParticipationPercent: Number(participation),
+    peakArrivalWindowMinutes: Number(arrivalWindow),
+    requestsPerUser: Number(requestsPerUser),
+    baselineRequestsPerSecond: Number(baselineRps),
+  });
+  const loadInputsFilled = [expectedUsers, participation, arrivalWindow, requestsPerUser, baselineRps].every(
+    (v) => v.trim() !== ""
+  );
+  const liveProfile =
+    loadMode === "calculate" && loadInputsFilled && loadInputParse.success
+      ? computeLoadProfile(loadInputParse.data as LoadEstimationInput)
+      : null;
+  const displayedLoad: ExpectedLoad | "" =
+    loadMode === "calculate"
+      ? liveProfile?.derivedLevel ?? ""
+      : mode === "edit" &&
+          initialEvent?.expectedLoad &&
+          !initialEvent.loadProfile &&
+          eventType === initialEvent.eventType
+        ? initialEvent.expectedLoad
+        : eventType
+          ? estimateLoadFromEventType(eventType as EventType)
+          : "";
 
   /**
    * Form submission handler for Create and Edit.
@@ -160,6 +213,18 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
       errors.prewarmWindowMinutes = "Prewarm window must not exceed 10080 minutes";
     }
 
+    // Load estimation inputs (calculate mode)
+    let loadEstimation: LoadEstimationInput | undefined;
+    if (loadMode === "calculate") {
+      if (!loadInputsFilled) {
+        errors.expectedLoad = "Enter all traffic inputs, or switch to the event-type estimate";
+      } else if (!loadInputParse.success) {
+        errors.expectedLoad = loadInputParse.error.issues[0]?.message ?? "Invalid traffic inputs";
+      } else {
+        loadEstimation = loadInputParse.data as LoadEstimationInput;
+      }
+    }
+
     // Convert local dates to ISO strings with explicit timezone offsets
     const startIso = startTime ? datetimeLocalToIso(startTime) : "";
     const endIso = endTime ? datetimeLocalToIso(endTime) : "";
@@ -188,7 +253,11 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
           description: description.trim() || undefined,
           startTime: startIso,
           endTime: endIso,
-          expectedLoad: expectedLoad ? (expectedLoad as ExpectedLoad) : undefined,
+          ...(loadEstimation
+            ? { loadEstimation, expectedLoad: computeLoadProfile(loadEstimation).derivedLevel }
+            : displayedLoad
+              ? { expectedLoad: displayedLoad as ExpectedLoad }
+              : {}),
           priority: priority ? (priority as EventPriority) : undefined,
           prewarmWindowMinutes: prewarmNum,
         };
@@ -238,9 +307,24 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
         if (endIso !== initialEvent.endTime) {
           updatePayload.endTime = endIso;
         }
-        const cleanLoad = expectedLoad ? (expectedLoad as ExpectedLoad) : undefined;
-        if (cleanLoad !== (initialEvent.expectedLoad || undefined)) {
-          updatePayload.expectedLoad = cleanLoad;
+        if (loadEstimation) {
+          const prev = initialEvent.loadProfile;
+          const changed =
+            !prev ||
+            prev.expectedUsers !== loadEstimation.expectedUsers ||
+            prev.peakParticipationPercent !== loadEstimation.peakParticipationPercent ||
+            prev.peakArrivalWindowMinutes !== loadEstimation.peakArrivalWindowMinutes ||
+            prev.requestsPerUser !== loadEstimation.requestsPerUser ||
+            prev.baselineRequestsPerSecond !== loadEstimation.baselineRequestsPerSecond;
+          if (changed) {
+            updatePayload.loadEstimation = loadEstimation;
+            updatePayload.expectedLoad = computeLoadProfile(loadEstimation).derivedLevel;
+          }
+        } else {
+          const cleanLoad = displayedLoad ? (displayedLoad as ExpectedLoad) : undefined;
+          if (cleanLoad !== (initialEvent.expectedLoad || undefined)) {
+            updatePayload.expectedLoad = cleanLoad;
+          }
         }
         const cleanPriority = priority ? (priority as EventPriority) : undefined;
         if (cleanPriority !== (initialEvent.priority || undefined)) {
@@ -563,51 +647,108 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
             </span>
           </div>
 
-          {/* Row 4: Expected Load & Priority */}
-          <div className="form-row two-col">
-            <div className="form-group">
-              <label htmlFor="expectedLoad" className="form-label">
-                Expected Traffic Load <span className="optional-tag">(Optional)</span>
+          {/* Row 4a: Expected Traffic Load (derived from traffic inputs) */}
+          <fieldset className="form-group load-fieldset" disabled={isSubmitting}>
+            <legend className="form-label">Expected Traffic Load</legend>
+            <div className="load-mode-row">
+              <label>
+                <input
+                  type="radio"
+                  name="loadMode"
+                  checked={loadMode === "calculate"}
+                  onChange={() => setLoadMode("calculate")}
+                />{" "}
+                Calculate from traffic inputs (recommended — defensible, shows the formula)
               </label>
-              <select
-                id="expectedLoad"
-                className="form-select"
-                value={expectedLoad}
-                onChange={(e) =>
-                  setExpectedLoad(e.target.value as ExpectedLoad | "")
-                }
-                disabled={isSubmitting}
-              >
-                <option value="">Select Expected Load…</option>
-                {EXPECTED_LOADS.map((load) => (
-                  <option key={load} value={load}>
-                    {load}
-                  </option>
-                ))}
-              </select>
+              <label>
+                <input
+                  type="radio"
+                  name="loadMode"
+                  checked={loadMode === "estimate"}
+                  onChange={() => setLoadMode("estimate")}
+                />{" "}
+                Not known yet — heuristic estimate by category
+              </label>
             </div>
 
-            <div className="form-group">
-              <label htmlFor="priority" className="form-label">
-                Scheduling Priority <span className="optional-tag">(Optional)</span>
-              </label>
-              <select
-                id="priority"
-                className="form-select"
-                value={priority}
-                onChange={(e) =>
-                  setPriority(e.target.value as EventPriority | "")
-                }
-                disabled={isSubmitting}
-              >
-                <option value="">Select Priority…</option>
-                {EVENT_PRIORITIES.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
+            {loadMode === "calculate" && (
+              <div className="load-inputs">
+                <div className="form-row two-col">
+                  <div className="form-group">
+                    <label htmlFor="expectedUsers" className="form-label">Expected users</label>
+                    <input id="expectedUsers" type="number" min={1} step={1} className="form-input" placeholder="e.g. 15000" value={expectedUsers} onChange={(e) => setExpectedUsers(e.target.value)} />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="peakParticipation" className="form-label">Active at peak (%)</label>
+                    <input id="peakParticipation" type="number" min={1} max={100} step="any" className="form-input" placeholder="e.g. 70" value={participation} onChange={(e) => setParticipation(e.target.value)} />
+                  </div>
+                </div>
+                <div className="form-row two-col">
+                  <div className="form-group">
+                    <label htmlFor="arrivalWindow" className="form-label">Peak arrival window (min)</label>
+                    <input id="arrivalWindow" type="number" min={1} max={1440} step={1} className="form-input" placeholder="e.g. 15" value={arrivalWindow} onChange={(e) => setArrivalWindow(e.target.value)} />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="requestsPerUser" className="form-label">Requests per user</label>
+                    <input id="requestsPerUser" type="number" min={1} step="any" className="form-input" value={requestsPerUser} onChange={(e) => setRequestsPerUser(e.target.value)} />
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label htmlFor="baselineRps" className="form-label">Normal baseline traffic (req/s)</label>
+                  <input id="baselineRps" type="number" min={0} step="any" className="form-input" value={baselineRps} onChange={(e) => setBaselineRps(e.target.value)} />
+                </div>
+              </div>
+            )}
+
+            <div className="load-readout" role="status" aria-live="polite">
+              {loadMode === "calculate" ? (
+                liveProfile ? (
+                  <span>
+                    Peak ≈ <strong>{liveProfile.estimatedPeakRps} req/s</strong> ={" "}
+                    <strong>{liveProfile.loadMultiplier}×</strong> baseline →{" "}
+                  </span>
+                ) : (
+                  <span>Enter the traffic inputs to calculate the level. </span>
+                )
+              ) : (
+                <span>Heuristic estimate from event type → </span>
+              )}
+              <output aria-label="Expected Traffic Load" className="load-level">
+                {displayedLoad || "—"}
+              </output>
             </div>
+            <span className="field-help-text">
+              Level = peak req/s ÷ baseline: LOW &lt; {LOAD_MULTIPLIER_THRESHOLDS.MEDIUM}× · MEDIUM{" "}
+              {LOAD_MULTIPLIER_THRESHOLDS.MEDIUM}–{LOAD_MULTIPLIER_THRESHOLDS.HIGH}× · HIGH{" "}
+              {LOAD_MULTIPLIER_THRESHOLDS.HIGH}–{LOAD_MULTIPLIER_THRESHOLDS.VERY_HIGH}× · VERY_HIGH ≥{" "}
+              {LOAD_MULTIPLIER_THRESHOLDS.VERY_HIGH}×. Peak req/s = users × active% × requests/user ÷ (window × 60).
+            </span>
+            {fieldErrors.expectedLoad && (
+              <span className="field-error-text" role="alert">{fieldErrors.expectedLoad}</span>
+            )}
+          </fieldset>
+
+          {/* Row 4: Scheduling Priority */}
+          <div className="form-group">
+            <label htmlFor="priority" className="form-label">
+              Scheduling Priority <span className="optional-tag">(Optional)</span>
+            </label>
+            <select
+              id="priority"
+              className="form-select"
+              value={priority}
+              onChange={(e) =>
+                setPriority(e.target.value as EventPriority | "")
+              }
+              disabled={isSubmitting}
+            >
+              <option value="">Select Priority…</option>
+              {EVENT_PRIORITIES.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
           </div>
 
           {/* Row 5: Description */}

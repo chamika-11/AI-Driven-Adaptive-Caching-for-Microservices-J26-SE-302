@@ -13,6 +13,14 @@ import type {
   EventListResponse,
   ListEventsQuery,
   HealthCheckResponse,
+  EventPrewarmReport,
+  PrewarmReportListResponse,
+  PrewarmStatusResponse,
+  ListPrewarmReportsQuery,
+  CalendarPreviewResponse,
+  CalendarImportRequest,
+  CalendarImportResponse,
+  PrewarmPlan,
 } from "@component4/shared";
 import { apiRequest } from "./api.client.js";
 
@@ -194,5 +202,132 @@ export async function deleteEvent(
       signal,
     }
   );
+}
+
+/**
+ * Fetches recent prewarm readiness reports.
+ */
+export async function getPrewarmReports(
+  query: ListPrewarmReportsQuery = {},
+  signal?: AbortSignal
+): Promise<PrewarmReportListResponse> {
+  const params = new URLSearchParams();
+  if (query.page) params.set("page", String(query.page));
+  if (query.limit) params.set("limit", String(query.limit));
+  if (query.status) params.set("status", query.status);
+  if (query.eventId) params.set("eventId", query.eventId);
+  const qs = params.toString();
+  return apiRequest<PrewarmReportListResponse>(`/api/prewarm/reports${qs ? `?${qs}` : ""}`, { signal });
+}
+
+/**
+ * Fetches detailed prewarm readiness report for an event.
+ */
+export async function getEventPrewarmReport(
+  eventId: string,
+  signal?: AbortSignal
+): Promise<EventPrewarmReport> {
+  const res = await apiRequest<{ success: boolean; report: EventPrewarmReport }>(
+    `/api/events/${encodeURIComponent(eventId)}/readiness`,
+    { signal }
+  );
+  return res.report;
+}
+
+/**
+ * Retrieves prewarm trigger status for an event.
+ */
+export async function getEventPrewarmStatus(
+  eventId: string,
+  signal?: AbortSignal
+): Promise<PrewarmStatusResponse> {
+  return apiRequest<PrewarmStatusResponse>(
+    `/api/events/${encodeURIComponent(eventId)}/prewarm-status`,
+    { signal }
+  );
+}
+
+/**
+ * Manually triggers event prewarm readiness pipeline (useful for viva demonstration).
+ */
+export async function triggerEventPrewarm(
+  eventId: string
+): Promise<{ success: boolean; message: string; report: EventPrewarmReport }> {
+  return apiRequest<{ success: boolean; message: string; report: EventPrewarmReport }>(
+    `/api/events/${encodeURIComponent(eventId)}/trigger-prewarm`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+    }
+  );
+}
+
+/**
+ * Previews calendar (.ics) content and performs validation & duplicate check.
+ */
+export async function previewCalendar(
+  icsContent: string,
+  filename = "calendar.ics"
+): Promise<CalendarPreviewResponse> {
+  return apiRequest<CalendarPreviewResponse>("/api/events/calendar/preview", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ icsContent, filename }),
+  });
+}
+
+/**
+ * Imports calendar events into MongoDB.
+ */
+export async function importCalendar(
+  request: CalendarImportRequest
+): Promise<CalendarImportResponse> {
+  return apiRequest<CalendarImportResponse>("/api/events/calendar/import", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(request),
+  });
+}
+
+/**
+ * Fetches the generated Prewarm Plan for an event.
+ */
+export async function getEventPrewarmPlan(
+  eventId: string,
+  signal?: AbortSignal
+): Promise<PrewarmPlan | null> {
+  try {
+    const res = await apiRequest<{ success: boolean; plan: PrewarmPlan }>(
+      `/api/events/${encodeURIComponent(eventId)}/plan`,
+      { signal }
+    );
+    return res.plan;
+  } catch (err: any) {
+    if (err?.status === 404) {
+      return null;
+    }
+    throw err;
+  }
+}
+
+/**
+ * Fetches a specific Prewarm Plan by planId.
+ */
+export async function getPrewarmPlanById(
+  planId: string,
+  signal?: AbortSignal
+): Promise<PrewarmPlan | null> {
+  try {
+    const res = await apiRequest<{ success: boolean; plan: PrewarmPlan }>(
+      `/api/prewarm/plans/${encodeURIComponent(planId)}`,
+      { signal }
+    );
+    return res.plan;
+  } catch (err: any) {
+    if (err?.status === 404) {
+      return null;
+    }
+    throw err;
+  }
 }
 

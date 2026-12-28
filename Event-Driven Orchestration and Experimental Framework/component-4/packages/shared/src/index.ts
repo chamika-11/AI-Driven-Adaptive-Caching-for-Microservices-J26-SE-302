@@ -37,3 +37,4 @@ export * from "./fixtures/index.js";
 export const COMPONENT_NAME = "Event Intelligence & Context-Aware Feature Engineering" as const;
 export const COMPONENT_ID = "component-4" as const;
 
+export * from "./load/load-estimation.js";

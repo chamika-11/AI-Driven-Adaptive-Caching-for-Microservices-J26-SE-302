@@ -4,3 +4,4 @@
 
 export * from "./errors.js";
 export * from "./event.repository.js";
+export * from "./prewarm.repository.js";
