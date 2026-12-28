@@ -2174,3 +2174,10 @@ body {
   font-size: 0.85rem;
 }
 
+
+/* ── Expected load section ─────────────────────────────────────────────── */
+.load-fieldset { border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 8px; padding: 12px 14px; margin: 0 0 16px; }
+.load-fieldset legend { padding: 0 6px; }
+.load-mode-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; font-size: 0.9rem; }
+.load-readout { margin: 8px 0 6px; font-size: 0.95rem; }
+.load-level { font-weight: 700; padding: 2px 10px; border-radius: 999px; background: rgba(59, 130, 246, 0.18); }

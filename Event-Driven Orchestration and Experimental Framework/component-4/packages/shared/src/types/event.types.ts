@@ -22,6 +22,8 @@
 //   - No Express, React, MongoDB, or browser-specific API dependencies.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import type { LoadEstimationInput, LoadProfile } from "../load/load-estimation.js";
+
 // ── Enums (string-literal unions) ────────────────────────────────────────────
 
 /**
@@ -149,6 +151,9 @@ export interface ScheduledEvent {
   /** Anticipated traffic load during the event. */
   expectedLoad?: ExpectedLoad;
 
+  /** Traffic calculation that produced `expectedLoad` (absent for heuristic estimates). */
+  loadProfile?: LoadProfile;
+
   /** Scheduling priority for resource-allocation decisions. */
   priority?: EventPriority;
 
@@ -204,6 +209,8 @@ export interface CreateScheduledEventInput {
   /** ISO 8601 datetime string with timezone. */
   endTime: string;
   expectedLoad?: ExpectedLoad;
+  /** Traffic inputs; when present the server derives `expectedLoad` from them. */
+  loadEstimation?: LoadEstimationInput;
   priority?: EventPriority;
   /** Non-negative integer — minutes before startTime to begin prewarm. */
   prewarmWindowMinutes: number;

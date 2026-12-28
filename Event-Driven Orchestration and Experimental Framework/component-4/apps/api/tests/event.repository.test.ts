@@ -162,6 +162,40 @@ describe("EventRepository Unit Tests", () => {
       expect(record["__v"]).toBeUndefined();
     });
 
+    it("should derive expectedLoad and loadProfile server-side from loadEstimation, overriding client value", async () => {
+      const created = await repository.create({
+        ...validCreateInput,
+        expectedLoad: "LOW", // client-sent value must be overridden
+        loadEstimation: {
+          expectedUsers: 15000,
+          peakParticipationPercent: 70,
+          peakArrivalWindowMinutes: 15,
+          requestsPerUser: 10,
+          baselineRequestsPerSecond: 20,
+        },
+      });
+      expect(created.expectedLoad).toBe("HIGH");
+      expect(created.loadProfile?.loadMultiplier).toBe(5.83);
+      expect(created.loadProfile?.estimatedPeakRps).toBe(116.67);
+      expect(created.loadProfile?.derivedLevel).toBe("HIGH");
+      expect((created as unknown as Record<string, unknown>)["loadEstimation"]).toBeUndefined();
+    });
+
+    it("should recompute load on update when loadEstimation changes", async () => {
+      const created = await repository.create(validCreateInput);
+      const updated = await repository.update(created.eventId, {
+        loadEstimation: {
+          expectedUsers: 15000,
+          peakParticipationPercent: 80,
+          peakArrivalWindowMinutes: 15,
+          requestsPerUser: 10,
+          baselineRequestsPerSecond: 20,
+        },
+      });
+      expect(updated?.expectedLoad).toBe("VERY_HIGH");
+      expect(updated?.loadProfile?.loadMultiplier).toBe(6.67);
+    });
+
     it("should allow passing a deterministic idOverride", async () => {
       const customId = "EVT-CUSTOM-001";
       const created = await repository.create(validCreateInput, customId);

@@ -20,6 +20,10 @@ import {
   UpdateScheduledEventInputSchema,
   EventStatusSchema,
   ListEventsQuerySchema,
+  computeLoadProfile,
+  type ExpectedLoad,
+  type LoadProfile,
+  type LoadEstimationInput,
   type ScheduledEvent,
   type CreateScheduledEventInput,
   type UpdateScheduledEventInput,
@@ -38,6 +42,21 @@ import {
   RepositoryDuplicateKeyError,
   RepositoryDatabaseError,
 } from "./errors.js";
+
+/**
+ * Server-authoritative load resolution: when traffic inputs are supplied the
+ * level is derived from them and overrides any client-sent expectedLoad.
+ */
+function resolveLoad(input: { expectedLoad?: ExpectedLoad; loadEstimation?: LoadEstimationInput }): {
+  expectedLoad: ExpectedLoad | undefined;
+  loadProfile: LoadProfile | undefined;
+} {
+  if (input.loadEstimation) {
+    const loadProfile = computeLoadProfile(input.loadEstimation);
+    return { expectedLoad: loadProfile.derivedLevel, loadProfile };
+  }
+  return { expectedLoad: input.expectedLoad, loadProfile: undefined };
+}
 
 export interface IEventRepository {
   create(input: CreateScheduledEventInput, idOverride?: string): Promise<ScheduledEvent>;
@@ -81,6 +100,8 @@ export class EventRepository implements IEventRepository {
 
     const validated = validationResult.data;
     const eventId = idOverride ?? `evt_${crypto.randomUUID()}`;
+    // Server-authoritative load: derived from traffic inputs when supplied.
+    const resolved = resolveLoad(validated);
 
     // Step 2: Instantiate Mongoose document
     const doc = new this.model({
@@ -90,7 +111,8 @@ export class EventRepository implements IEventRepository {
       description: validated.description,
       startTime: new Date(validated.startTime),
       endTime: new Date(validated.endTime),
-      expectedLoad: validated.expectedLoad,
+      expectedLoad: resolved.expectedLoad,
+      loadProfile: resolved.loadProfile,
       priority: validated.priority,
       prewarmWindowMinutes: validated.prewarmWindowMinutes,
       status: "SCHEDULED",
@@ -259,8 +281,10 @@ export class EventRepository implements IEventRepository {
       if (validated.endTime !== undefined) {
         doc.endTime = new Date(validated.endTime);
       }
-      if (validated.expectedLoad !== undefined) {
-        doc.expectedLoad = validated.expectedLoad;
+      if (validated.loadEstimation !== undefined || validated.expectedLoad !== undefined) {
+        const resolved = resolveLoad(validated);
+        doc.expectedLoad = resolved.expectedLoad;
+        doc.loadProfile = resolved.loadProfile;
       }
       if (validated.priority !== undefined) {
         doc.priority = validated.priority;

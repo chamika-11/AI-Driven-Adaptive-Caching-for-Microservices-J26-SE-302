@@ -9,6 +9,7 @@
 
 import ical, { type VEvent } from "node-ical";
 import {
+  EVENT_TYPE_DEFAULT_LOAD,
   type CalendarParsedEvent,
   type CalendarParseError,
   type CalendarPreviewResponse,
@@ -75,7 +76,7 @@ export class CalendarParserService {
     if (/\b(result|exam|examination|grade|grades|gpa|marks|transcript)\b/.test(text)) {
       return {
         eventType: "RESULT_RELEASE",
-        expectedLoad: "HIGH",
+        expectedLoad: EVENT_TYPE_DEFAULT_LOAD.RESULT_RELEASE,
         priority: "HIGH",
         confidence: "HIGH",
         source: "AUTOMATIC_HEURISTIC",
@@ -85,7 +86,7 @@ export class CalendarParserService {
     if (/\b(registration|register|enroll|enrollment|course add|course drop|module selection)\b/.test(text)) {
       return {
         eventType: "REGISTRATION",
-        expectedLoad: "HIGH",
+        expectedLoad: EVENT_TYPE_DEFAULT_LOAD.REGISTRATION,
         priority: "HIGH",
         confidence: "HIGH",
         source: "AUTOMATIC_HEURISTIC",
@@ -95,7 +96,7 @@ export class CalendarParserService {
     if (/\b(flash sale|black friday|cyber monday|mega sale|discount|clearance)\b/.test(text)) {
       return {
         eventType: "FLASH_SALE",
-        expectedLoad: "VERY_HIGH",
+        expectedLoad: EVENT_TYPE_DEFAULT_LOAD.FLASH_SALE,
         priority: "CRITICAL",
         confidence: "HIGH",
         source: "AUTOMATIC_HEURISTIC",
@@ -105,7 +106,7 @@ export class CalendarParserService {
     if (/\b(ticket|booking|reservation|cinema|concert|seat)\b/.test(text)) {
       return {
         eventType: "TICKET_RELEASE",
-        expectedLoad: "HIGH",
+        expectedLoad: EVENT_TYPE_DEFAULT_LOAD.TICKET_RELEASE,
         priority: "HIGH",
         confidence: "HIGH",
         source: "AUTOMATIC_HEURISTIC",
@@ -115,7 +116,7 @@ export class CalendarParserService {
     if (/\b(promo|campaign|promotion|voucher|special offer|launch)\b/.test(text)) {
       return {
         eventType: "PROMOTIONAL_CAMPAIGN",
-        expectedLoad: "MEDIUM",
+        expectedLoad: EVENT_TYPE_DEFAULT_LOAD.PROMOTIONAL_CAMPAIGN,
         priority: "MEDIUM",
         confidence: "MEDIUM",
         source: "AUTOMATIC_HEURISTIC",
@@ -125,7 +126,7 @@ export class CalendarParserService {
     if (/\b(payment|tuition|fee|fees|invoice|bill|penalty|deadline)\b/.test(text)) {
       return {
         eventType: "PAYMENT_DEADLINE",
-        expectedLoad: "MEDIUM",
+        expectedLoad: EVENT_TYPE_DEFAULT_LOAD.PAYMENT_DEADLINE,
         priority: "MEDIUM",
         confidence: "MEDIUM",
         source: "AUTOMATIC_HEURISTIC",
@@ -134,7 +135,7 @@ export class CalendarParserService {
 
     return {
       eventType: "OTHER",
-      expectedLoad: "UNKNOWN",
+      expectedLoad: EVENT_TYPE_DEFAULT_LOAD.OTHER,
       priority: "LOW",
       confidence: "LOW",
       source: "DEFAULT_FALLBACK",

@@ -20,7 +20,7 @@ Component 4 is structured as a production-grade TypeScript monorepo powered by *
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│                        apps/web (React 19 + Vite)                      │
+│                        apps/web (React 18 + Vite)                      │
 │   - Unified Event Management Dashboard (Summary Metrics, Filters)      │
 │   - Timezone-Aware Create & Edit Modal with Optimistic UI & Validation │
 └────────────────────────────────────┬───────────────────────────────────┘
@@ -63,6 +63,14 @@ Component 4 is structured as a production-grade TypeScript monorepo powered by *
 | **Part 3.2** | **Dashboard Foundation** | Dark charcoal/navy React dashboard featuring live system readiness indicator, aggregate metric cards (Total, Active, Critical, High Load), debounced search, status/priority filters, and responsive layout. | ✅ Complete |
 | **Part 3.3** | **Create & Edit Event Workflows** | Interactive modal dialog with timezone-aware datetime conversions (`datetimeLocalToIso`, `isoToDatetimeLocal`), real-time client-side Zod validation, and duplicate submission locks. | ✅ Complete |
 | **Part 3.4** | **Event Details & Lifecycle Actions** | Full Event Details inspection view, safe cancellation with lifecycle state validation (`POST /api/events/:eventId/cancel`), permanent deletion (`DELETE /api/events/:eventId`), confirmation dialogs, and instant dashboard synchronization. | ✅ Complete |
+| **Part 3.5** | **End-to-End Verification** | Frontend and backend integration test suites and verification report (`docs/part-3.5-verification-report.md`). | ✅ Complete |
+| **Parts 4.1–4.2** | **API Ingestion & Knowledge Repository** | FastAPI service (`services/ingestion`) that ingests OpenAPI 3.x / Swagger 2.0, normalizes endpoints, and stores them with duplicate protection. | ✅ Complete |
+| **Part 4.3** | **Event-Aware Retrieval** | Deterministic keyword-weighted ranking of endpoints for an event context. | ✅ Complete |
+| **Part 4.4** | **RAG Event Intelligence** | Evidence-grounded impact analysis with hallucination rejection. | ✅ Complete |
+| **Part 4.5** | **Feature Engineering** | Versioned `EventFeatureVector` (v1.0.0) for Component 3. | ✅ Complete |
+| **Scheduler & Prewarm Plan** | **Automatic Prewarm Readiness** | Background scheduler, atomic claims, readiness reports, and `PrewarmPlan` generation with a cache-management adapter. | ✅ Complete |
+| **Calendar Import** | **iCalendar (.ics) Import** | Preview and import of calendar events with type classification. | ✅ Complete |
+| **Expected Load Model** | **Traffic-multiplier load levels** | Quantitative, server-verified derivation of LOW/MEDIUM/HIGH/VERY_HIGH (Section 10). | ✅ Complete |
 
 ---
 
@@ -135,7 +143,7 @@ component-4/
 │   │           └── event.api.integration.test.ts       # End-to-end Supertest API integration tests
 │   │
 │   └── web/                              # Frontend React Dashboard Application (@component4/web)
-│       ├── package.json                  # Web dependencies (React 19, Lucide icons) and scripts
+│       ├── package.json                  # Web dependencies (React 18, Lucide icons) and scripts
 │       ├── tsconfig.json                 # Web TypeScript configuration with DOM typings
 │       ├── vite.config.ts                # Vite build configuration with /api reverse proxy
 │       ├── vitest.config.ts              # Frontend Vitest configuration with jsdom environment
@@ -246,10 +254,10 @@ This section defines **every single source code and configuration file** impleme
 #### [packages/shared/src/types/event.types.ts](file:///c:/Users/dperera/Desktop/research%20proposal%20report/Research_Project/AI-Driven-Adaptive-Caching-for-Microservices-J26-SE-302/Event-Driven%20Orchestration%20and%20Experimental%20Framework/component-4/packages/shared/src/types/event.types.ts)
 - **Role:** Single source of truth for all domain interfaces, DTOs, and enumerations.
 - **Key Exports:**
-  - `EventType`: Enum for event classification (`academic_calendar`, `course_registration`, `exam_results`, `system_maintenance`, `campus_event`, `emergency_alert`, `holiday`, `other`).
-  - `ExpectedLoad`: Enum for traffic spike severity (`low`, `medium`, `high`, `critical`).
-  - `EventPriority`: Enum for caching priority weight (`low`, `medium`, `high`, `critical`).
-  - `EventStatus`: Enum for lifecycle tracking (`scheduled`, `active`, `completed`, `cancelled`).
+  - `EventType`: String union for event classification (`RESULT_RELEASE`, `REGISTRATION`, `FLASH_SALE`, `TICKET_RELEASE`, `PROMOTIONAL_CAMPAIGN`, `PAYMENT_DEADLINE`, `OTHER`).
+  - `ExpectedLoad`: String union for traffic spike severity (`LOW`, `MEDIUM`, `HIGH`, `VERY_HIGH`, `UNKNOWN`), derived by the traffic-multiplier model (see Section 10).
+  - `EventPriority`: String union for scheduling priority (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`).
+  - `EventStatus`: String union for lifecycle tracking (`SCHEDULED`, `PROCESSING`, `COMPLETED`, `CANCELLED`).
   - `ScheduledEvent`: Full persisted entity interface including `id`, `name`, `description`, `eventType`, `startTime` (ISO 8601), `endTime` (ISO 8601), `expectedLoad`, `priority`, `status`, `targetServices` (string array), `affectedEndpoints` (optional array), `metadata` (typed record), `createdAt`, `updatedAt`.
   - `CreateScheduledEventInput`: DTO type for creating a new event (omits system-generated `id`, `createdAt`, `updatedAt`).
   - `UpdateScheduledEventInput`: DTO type for partial updates (`Partial<CreateScheduledEventInput> & { status?: EventStatus }`).
@@ -439,7 +447,7 @@ This section defines **every single source code and configuration file** impleme
 - **Components:**
   - `StatusBadge`: Visual indicator for event statuses (`scheduled` = blue, `active` = green with pulse dot, `completed` = gray, `cancelled` = red).
   - `PriorityBadge`: Indicators for event priority levels (`critical` = red, `high` = orange, `medium` = amber, `low` = slate).
-  - `ExpectedLoadBadge`: Indicators for traffic load anticipation (`critical` = red, `high` = orange, `medium` = blue, `low` = slate).
+  - `ExpectedLoadBadge`: Indicators for traffic load anticipation (`VERY_HIGH`/`HIGH` = warm colours, `MEDIUM` = blue, `LOW` = slate, `UNKNOWN` = neutral).
 
 #### [apps/web/src/components/common/LoadingSpinner.tsx](file:///c:/Users/dperera/Desktop/research%20proposal%20report/Research_Project/AI-Driven-Adaptive-Caching-for-Microservices-J26-SE-302/Event-Driven%20Orchestration%20and%20Experimental%20Framework/component-4/apps/web/src/components/common/LoadingSpinner.tsx)
 - **Role:** Accessible animated loading state with customizable text.
@@ -751,3 +759,49 @@ The Python FastAPI service runs independently in `services/ingestion` and is int
 - **API Unit Suite:** 129 passed across 8 test files.
 - **Monorepo Build:** Code 0 across all workspaces.
 
+---
+
+# Section 10: Expected Load Model
+
+## 10.1 How Expected Load Is Defined (LOW / MEDIUM / HIGH / VERY_HIGH)
+
+Expected load is **derived from a traffic calculation, not chosen by hand**. In the Create/Edit Event form, the **Expected Traffic Load** section asks for five inputs and shows the result live. The same shared function (`computeLoadProfile` in `packages/shared/src/load/load-estimation.ts`) runs again on the server, so the stored level can never disagree with the numbers.
+
+```text
+estimatedPeakRps = expectedUsers × (peakParticipationPercent / 100) × requestsPerUser
+                   ÷ (peakArrivalWindowMinutes × 60)
+loadMultiplier   = estimatedPeakRps ÷ baselineRequestsPerSecond
+```
+
+| Input | Meaning | Default |
+| --- | --- | --- |
+| `expectedUsers` | Users eligible/interested in the event | — |
+| `peakParticipationPercent` | % of them active inside the peak window | — |
+| `peakArrivalWindowMinutes` | Length of the peak arrival window | — |
+| `requestsPerUser` | API requests each active user makes | 8 |
+| `baselineRequestsPerSecond` | Normal (non-event) traffic of the affected services | 20 |
+
+| Level | Multiplier (peak ÷ baseline) | Meaning |
+| --- | --- | --- |
+| `LOW` | < 1.5× | Inside normal provisioning headroom; no special prewarm needed |
+| `MEDIUM` | 1.5× to < 3× | Exceeds headroom; cache misses begin to hurt latency |
+| `HIGH` | 3× to < 6× | Beyond what reactive autoscaling absorbs in time; prewarm required |
+| `VERY_HIGH` | ≥ 6× | Flash-crowd behaviour; aggressive prewarm and top priority |
+| `UNKNOWN` | — | No traffic inputs and event type is `OTHER` |
+
+**Worked example (result release):** 15,000 students × 70% active × 10 requests ÷ (15 min × 60) = **116.7 req/s**. Against a 20 req/s baseline that is **5.83×**, so the level is **HIGH**. Raising participation to 80% gives 6.67×, which is **VERY_HIGH**.
+
+**When traffic numbers are not known**, choose *heuristic estimate by category*. The level then comes from a fixed table by event type (`EVENT_TYPE_DEFAULT_LOAD`): `RESULT_RELEASE`, `REGISTRATION`, `TICKET_RELEASE` → HIGH; `FLASH_SALE` → VERY_HIGH; `PROMOTIONAL_CAMPAIGN`, `PAYMENT_DEADLINE` → MEDIUM; `OTHER` → UNKNOWN. Calendar imports use the same table. Such events have no `loadProfile`, which marks the level as an estimate rather than a calculation.
+
+**Server authority:** if a request contains `loadEstimation`, the API computes `loadProfile` and overwrites any client-sent `expectedLoad` with `loadProfile.derivedLevel`. The profile (inputs, peak req/s, multiplier, level, `modelVersion`) is stored with the event.
+
+**Limitations / calibration:** the 1.5× / 3× / 6× thresholds are design assumptions (model version `1.0`). Take the baseline from monitoring data of the target services (average req/s over a normal week) and adjust the thresholds using the Component 3 experiment results. The inputs are the organiser's estimates; the model quantifies them consistently but does not predict real traffic.
+
+### 10.2 Where It Lives in the Code
+
+- `packages/shared/src/load/load-estimation.ts` — formula, thresholds, event-type fallback table.
+- `packages/shared/src/schemas/event.schema.ts` — `LoadEstimationInputSchema`, `LoadProfileSchema`.
+- `apps/api/src/repositories/event.repository.ts` — `resolveLoad()` recomputes the level on create and update.
+- `apps/api/src/models/event.model.ts` — stores `loadProfile` on the event.
+- `apps/web/src/components/dashboard/EventFormModal.tsx` — *Expected Traffic Load* section with live calculation.
+- Tests: `packages/shared/tests/load-estimation.test.ts`, `apps/api/tests/event.repository.test.ts`, `apps/web/tests/event-forms.test.tsx`.

@@ -168,7 +168,7 @@ All datetime fields (`startTime`, `endTime`, `createdAt`, `updatedAt`) are typed
 | Type | Values | Purpose |
 |------|--------|---------|
 | `EventType` | `RESULT_RELEASE`, `REGISTRATION`, `FLASH_SALE`, `TICKET_RELEASE`, `PROMOTIONAL_CAMPAIGN`, `PAYMENT_DEADLINE`, `OTHER` | Category of scheduled business event |
-| `ExpectedLoad` | `LOW`, `MEDIUM`, `HIGH`, `VERY_HIGH`, `UNKNOWN` | Anticipated traffic during event window |
+| `ExpectedLoad` | `LOW`, `MEDIUM`, `HIGH`, `VERY_HIGH`, `UNKNOWN` | Anticipated traffic during event window. Derived from `loadMultiplier = (users × active% × requests/user ÷ (window × 60)) ÷ baseline req/s`: LOW < 1.5×, MEDIUM 1.5–<3×, HIGH 3–<6×, VERY_HIGH ≥ 6× (see README, *How Expected Load Is Defined*) |
 | `EventPriority` | `LOW`, `MEDIUM`, `HIGH`, `CRITICAL` | Scheduling and resource-allocation priority |
 | `EventStatus` | `SCHEDULED`, `PROCESSING`, `COMPLETED`, `CANCELLED` | System-managed lifecycle status |
 

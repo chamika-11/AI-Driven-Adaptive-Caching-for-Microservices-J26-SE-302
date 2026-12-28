@@ -33,6 +33,7 @@ import {
   PREWARM_WINDOW_MAX_MINUTES,
   type EventType,
   type ExpectedLoad,
+  type LoadProfile,
   type EventPriority,
   type EventStatus,
   type ScheduledEvent,
@@ -49,6 +50,7 @@ export interface IScheduledEvent {
   startTime: Date;
   endTime: Date;
   expectedLoad?: ExpectedLoad;
+  loadProfile?: LoadProfile;
   priority?: EventPriority;
   prewarmWindowMinutes: number;
   externalId?: string;
@@ -139,6 +141,25 @@ export const scheduledEventSchema = new Schema<IScheduledEventDocument>(
         values: EXPECTED_LOADS,
         message: "Invalid expectedLoad `{VALUE}`. Must be a valid shared ExpectedLoad.",
       },
+    },
+
+    loadProfile: {
+      type: new Schema(
+        {
+          expectedUsers: { type: Number, required: true },
+          peakParticipationPercent: { type: Number, required: true },
+          peakArrivalWindowMinutes: { type: Number, required: true },
+          requestsPerUser: { type: Number, required: true },
+          baselineRequestsPerSecond: { type: Number, required: true },
+          estimatedPeakRps: { type: Number, required: true },
+          loadMultiplier: { type: Number, required: true },
+          derivedLevel: { type: String, enum: EXPECTED_LOADS, required: true },
+          method: { type: String, enum: ["TRAFFIC_MULTIPLIER"], required: true },
+          modelVersion: { type: String, required: true },
+        },
+        { _id: false }
+      ),
+      required: false,
     },
 
     priority: {
@@ -261,6 +282,10 @@ export function mapDocumentToScheduledEvent(
   }
   if (doc.expectedLoad !== undefined && doc.expectedLoad !== null) {
     event.expectedLoad = doc.expectedLoad;
+  }
+  if (doc.loadProfile !== undefined && doc.loadProfile !== null) {
+    const lp = doc.loadProfile as unknown as { toObject?: () => LoadProfile };
+    event.loadProfile = typeof lp.toObject === "function" ? lp.toObject() : (doc.loadProfile as LoadProfile);
   }
   if (doc.priority !== undefined && doc.priority !== null) {
     event.priority = doc.priority;

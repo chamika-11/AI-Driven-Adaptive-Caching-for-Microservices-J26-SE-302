@@ -59,6 +59,43 @@ export const ExpectedLoadSchema = z.enum(EXPECTED_LOADS as [ExpectedLoad, ...Exp
   }),
 });
 
+/** Traffic inputs from which the expected load level is derived. */
+export const LoadEstimationInputSchema = z
+  .object({
+    expectedUsers: z
+      .number({ required_error: "expectedUsers is required", invalid_type_error: "expectedUsers must be a number" })
+      .int("expectedUsers must be an integer")
+      .min(1, "expectedUsers must be at least 1")
+      .max(10_000_000, "expectedUsers must not exceed 10,000,000"),
+    peakParticipationPercent: z
+      .number({ required_error: "peakParticipationPercent is required", invalid_type_error: "peakParticipationPercent must be a number" })
+      .min(1, "peakParticipationPercent must be at least 1")
+      .max(100, "peakParticipationPercent must not exceed 100"),
+    peakArrivalWindowMinutes: z
+      .number({ required_error: "peakArrivalWindowMinutes is required", invalid_type_error: "peakArrivalWindowMinutes must be a number" })
+      .int("peakArrivalWindowMinutes must be an integer")
+      .min(1, "peakArrivalWindowMinutes must be at least 1")
+      .max(1440, "peakArrivalWindowMinutes must not exceed 1440"),
+    requestsPerUser: z
+      .number({ required_error: "requestsPerUser is required", invalid_type_error: "requestsPerUser must be a number" })
+      .min(1, "requestsPerUser must be at least 1")
+      .max(1000, "requestsPerUser must not exceed 1000"),
+    baselineRequestsPerSecond: z
+      .number({ required_error: "baselineRequestsPerSecond is required", invalid_type_error: "baselineRequestsPerSecond must be a number" })
+      .gt(0, "baselineRequestsPerSecond must be greater than 0")
+      .max(1_000_000, "baselineRequestsPerSecond must not exceed 1,000,000"),
+  })
+  .strict();
+
+/** Stored result of the load calculation. */
+export const LoadProfileSchema = LoadEstimationInputSchema.extend({
+  estimatedPeakRps: z.number().min(0),
+  loadMultiplier: z.number().min(0),
+  derivedLevel: ExpectedLoadSchema,
+  method: z.literal("TRAFFIC_MULTIPLIER"),
+  modelVersion: z.string(),
+}).strict();
+
 /**
  * Zod schema for EventPriority.
  * Reuses the canonical EVENT_PRIORITIES constant array.
@@ -179,6 +216,8 @@ const eventFields = {
 
   expectedLoad: ExpectedLoadSchema.optional(),
 
+  loadProfile: LoadProfileSchema.optional(),
+
   priority: EventPrioritySchema.optional(),
 
   prewarmWindowMinutes: z
@@ -233,6 +272,7 @@ const createFields = {
   startTime: eventFields.startTime,
   endTime: eventFields.endTime,
   expectedLoad: eventFields.expectedLoad,
+  loadEstimation: LoadEstimationInputSchema.optional(),
   priority: eventFields.priority,
   prewarmWindowMinutes: eventFields.prewarmWindowMinutes,
   externalId: eventFields.externalId,

@@ -4,7 +4,7 @@ Part of the **AI-Based Adaptive Caching for Mitigating Data Communication Overhe
 
 > [!IMPORTANT]
 > **Complete Technical Specification & Code Definitions:**  
-> For the comprehensive final report including every code file definition, architecture diagrams, Mongoose persistence models, REST API endpoints, React 19 dashboard, and test suite breakdowns up to Phase 3.3, see **[final.md](final.md)**.
+> For the comprehensive final report including every code file definition, architecture diagrams, Mongoose persistence models, REST API endpoints, React 18 dashboard, and test suite breakdowns up to Part 3.4, see **[final.md](final.md)**.
 
 ---
 
@@ -173,7 +173,8 @@ Part 3.3 adds dynamic mutation capabilities to the Event Management Dashboard vi
 | `startTime` | `datetime-local` | **Yes** | Valid date/time; transmitted as ISO 8601 with explicit offset. |
 | `endTime` | `datetime-local` | **Yes** | Valid date/time; must be strictly later than `startTime`. |
 | `prewarmWindowMinutes` | Numeric input | **Yes** | Non-negative integer between `0` and `10080` (7 days maximum). Default: `30`. |
-| `expectedLoad` | Select dropdown | No | One of `LOW`, `MEDIUM`, `HIGH`, `VERY_HIGH`, `UNKNOWN`. |
+| `loadEstimation` | 5 numeric inputs (users, active %, peak window, requests/user, baseline req/s) | No | Ranges: users 1–10,000,000; active % 1–100; window 1–1440 min; requests/user 1–1000; baseline > 0. When sent, the server derives `expectedLoad` and stores `loadProfile`. See *How Expected Load Is Defined*. |
+| `expectedLoad` | Read-only result (derived) | No | One of `LOW`, `MEDIUM`, `HIGH`, `VERY_HIGH`, `UNKNOWN`. Derived from `loadEstimation`, or a heuristic by event type when no traffic inputs are given. |
 | `priority` | Select dropdown | No | One of `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`. |
 | `description` | Textarea | No | Up to 2,000 characters. |
 | `eventId`, `status`, `createdAt`, `updatedAt` | None | **No** | System-managed. Excluded from edit payloads and immutable by client. |
@@ -187,6 +188,42 @@ Part 3.3 adds dynamic mutation capabilities to the Event Management Dashboard vi
 - **Client-Side:** Enforced using shared runtime schemas (`CreateScheduledEventInputSchema`, `UpdateScheduledEventInputSchema`).
 - **Server-Side:** If the backend rejects a mutation (HTTP 400), specific issues are mapped to the affected fields, and a prominent alert banner summarizes backend validation feedback without discarding user inputs.
 - **Success & Refresh:** Upon confirmed server creation or update, the modal automatically closes, an accessible toast notification appears (`role="status"`), and the dashboard table and summary cards immediately reload with fresh data.
+
+---
+
+## How Expected Load Is Defined (LOW / MEDIUM / HIGH / VERY_HIGH)
+
+Expected load is **derived from a traffic calculation, not chosen by hand**. In the Create/Edit Event form, the **Expected Traffic Load** section asks for five inputs and shows the result live. The same shared function (`computeLoadProfile` in `packages/shared/src/load/load-estimation.ts`) runs again on the server, so the stored level can never disagree with the numbers.
+
+```text
+estimatedPeakRps = expectedUsers × (peakParticipationPercent / 100) × requestsPerUser
+                   ÷ (peakArrivalWindowMinutes × 60)
+loadMultiplier   = estimatedPeakRps ÷ baselineRequestsPerSecond
+```
+
+| Input | Meaning | Default |
+| --- | --- | --- |
+| `expectedUsers` | Users eligible/interested in the event | — |
+| `peakParticipationPercent` | % of them active inside the peak window | — |
+| `peakArrivalWindowMinutes` | Length of the peak arrival window | — |
+| `requestsPerUser` | API requests each active user makes | 8 |
+| `baselineRequestsPerSecond` | Normal (non-event) traffic of the affected services | 20 |
+
+| Level | Multiplier (peak ÷ baseline) | Meaning |
+| --- | --- | --- |
+| `LOW` | < 1.5× | Inside normal provisioning headroom; no special prewarm needed |
+| `MEDIUM` | 1.5× to < 3× | Exceeds headroom; cache misses begin to hurt latency |
+| `HIGH` | 3× to < 6× | Beyond what reactive autoscaling absorbs in time; prewarm required |
+| `VERY_HIGH` | ≥ 6× | Flash-crowd behaviour; aggressive prewarm and top priority |
+| `UNKNOWN` | — | No traffic inputs and event type is `OTHER` |
+
+**Worked example (result release):** 15,000 students × 70% active × 10 requests ÷ (15 min × 60) = **116.7 req/s**. Against a 20 req/s baseline that is **5.83×**, so the level is **HIGH**. Raising participation to 80% gives 6.67×, which is **VERY_HIGH**.
+
+**When traffic numbers are not known**, choose *heuristic estimate by category*. The level then comes from a fixed table by event type (`EVENT_TYPE_DEFAULT_LOAD`): `RESULT_RELEASE`, `REGISTRATION`, `TICKET_RELEASE` → HIGH; `FLASH_SALE` → VERY_HIGH; `PROMOTIONAL_CAMPAIGN`, `PAYMENT_DEADLINE` → MEDIUM; `OTHER` → UNKNOWN. Calendar imports use the same table. Such events have no `loadProfile`, which marks the level as an estimate rather than a calculation.
+
+**Server authority:** if a request contains `loadEstimation`, the API computes `loadProfile` and overwrites any client-sent `expectedLoad` with `loadProfile.derivedLevel`. The profile (inputs, peak req/s, multiplier, level, `modelVersion`) is stored with the event.
+
+**Limitations / calibration:** the 1.5× / 3× / 6× thresholds are design assumptions (model version `1.0`). Take the baseline from monitoring data of the target services (average req/s over a normal week) and adjust the thresholds using the Component 3 experiment results. The inputs are the organiser's estimates; the model quantifies them consistently but does not predict real traffic.
 
 ---
 
