@@ -54,43 +54,47 @@ class VolatilityEngine:
         Returns:
             Volatility score in [0.0, 1.0].
         """
-        # Count DB updates for this key in the past hour
-        one_hour_ago = current_time - pd.Timedelta(hours=1)
+        # Check if live CDC mutations already set a higher volatility for this key
+        live_vol = self._volatilities.get(key, 0.0)
 
-        # Handle timezone-naive/aware mismatch gracefully
-        ts_col = db_update_df["timestamp"]
-        if ts_col.dt.tz is not None:
-            one_hour_ago = one_hour_ago.tz_localize(ts_col.dt.tz)
+        # Calculate base mutation rate from DB update records
+        if not db_update_df.empty and "cache_key" in db_update_df.columns:
+            key_updates = db_update_df[db_update_df["cache_key"] == key]
+            write_count = len(key_updates)
+            # Normalise: 100 writes/hr = 1.0 (e.g., 34 writes in trace = 0.340)
+            base_rate = round(min(1.0, write_count / 100.0), 3)
+        else:
+            base_rate = 0.0
 
-        mask = (db_update_df["cache_key"] == key) & (ts_col >= one_hour_ago)
-        recent_count = mask.sum()
+        current_rate = max(base_rate, live_vol)
 
-        # Convert raw count → normalised updates-per-minute (capped at 1.0)
-        updates_per_minute = recent_count / 60.0
-        current_rate = min(updates_per_minute * 10, 1.0)
-
-        # EWMA formula: Vol(t) = α * current_rate + (1 - α) * Vol(t-1)
+        # EWMA update: Vol(t) = α * current_rate + (1 - α) * Vol(t-1)
         if key not in self._volatilities:
             self._volatilities[key] = current_rate
-            logger.debug(
-                "New volatility entry for key='%s': rate=%.4f", key, current_rate
-            )
         else:
             prev = self._volatilities[key]
-            self._volatilities[key] = (
+            # Smoothly update while preserving live CDC spikes
+            self._volatilities[key] = max(
+                live_vol,
                 self.alpha * current_rate + (1.0 - self.alpha) * prev
             )
-            logger.debug(
-                "Volatility update for key='%s': prev=%.4f rate=%.4f new=%.4f",
-                key,
-                prev,
-                current_rate,
-                self._volatilities[key],
-            )
 
-        # Clamp to [0, 1]
-        score = max(0.0, min(1.0, self._volatilities[key]))
+        score = max(0.0, min(1.0, round(self._volatilities[key], 3)))
         return score
+
+    def record_mutation(self, key: str, weight: float = 0.5) -> float:
+        """
+        Directly record an incoming real-time CDC mutation from Debezium/Kafka.
+        
+        Bumps the EWMA volatility score for `key` so that incoming mutations immediately
+        impact the TTL without waiting for batch CSV updates.
+        """
+        prev = self._volatilities.get(key, 0.0)
+        # Apply EWMA bump
+        new_vol = min(1.0, max(0.0, self.alpha * weight + (1.0 - self.alpha) * max(prev, 0.2)))
+        self._volatilities[key] = new_vol
+        logger.info("Real-time CDC mutation recorded for key='%s': prev=%.3f -> new=%.3f", key, prev, new_vol)
+        return new_vol
 
     def get(self, key: str) -> float:
         """Return the last known volatility for a key, or 0.0 if unseen."""
