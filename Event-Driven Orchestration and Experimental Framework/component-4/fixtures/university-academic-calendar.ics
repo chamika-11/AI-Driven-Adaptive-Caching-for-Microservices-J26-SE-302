@@ -1,0 +1,40 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//University Academic Office//Examination & Scheduling System//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:exam-2026-sem1-results@university.ac.lk
+DTSTAMP:20261022T080000Z
+DTSTART:20261115T090000Z
+DTEND:20261115T170000Z
+SUMMARY:Semester 1 Examination Results Release
+DESCRIPTION:Official release and publishing of Semester 1 examination results, module grades, and student GPA. Expected surge in student portal traffic across all engineering and computing faculties.
+LOCATION:University Student Information Portal (Online)
+CATEGORIES:ACADEMIC,RESULTS
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:course-reg-2026-annual@university.ac.lk
+DTSTAMP:20261022T080000Z
+DTSTART:20261120T083000Z
+DTEND:20261120T163000Z
+RRULE:FREQ=YEARLY;COUNT=5
+SUMMARY:Annual Module Registration and Course Enrollment
+DESCRIPTION:Portal opening for undergraduate module selection, elective registration, and timetable allocations. High concurrent requests to course registration endpoints.
+LOCATION:Online Student Portal
+CATEGORIES:REGISTRATION,ENROLLMENT
+STATUS:CONFIRMED
+END:VEVENT
+BEGIN:VEVENT
+UID:staff-senate-meeting-2026@university.ac.lk
+DTSTAMP:20261022T080000Z
+DTSTART:20261125T140000Z
+DTEND:20261125T160000Z
+SUMMARY:Monthly Staff Senate Academic Board Meeting
+DESCRIPTION:Internal meeting of faculty deans and academic committee members in Senate Hall.
+LOCATION:Senate Hall Boardroom
+CATEGORIES:MEETING
+STATUS:CONFIRMED
+END:VEVENT
+END:VCALENDAR

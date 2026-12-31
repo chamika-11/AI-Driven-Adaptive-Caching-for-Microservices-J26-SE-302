@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JSON in, decision out</title>
+<style>
+  :root{--bg:#111217;--panel:#181b1f;--line:#2c3235;--text:#d8d9da;--dim:#8e9399;--accent:#5794f2;--good:#73bf69;--warn:#f2cc0c;--bad:#f2495c;--key:#8ab8ff;--str:#a3d977;--num:#ffb357;--bool:#e08ae8}
+  *{box-sizing:border-box} html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.45 "Segoe UI",system-ui,sans-serif}
+  .wrap{display:grid;grid-template-columns:27% 4% 38% 4% 27%;height:100%;padding:8px;gap:0;align-items:stretch}
+  .col{background:var(--panel);border:1px solid var(--line);border-radius:6px;display:flex;flex-direction:column;min-height:0}
+  .col h2{margin:0;padding:8px 12px;font-size:14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+  .num{background:var(--accent);color:#000;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+  .arrow{display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--accent)}
+  .body{padding:10px 12px;overflow:auto;flex:1;min-height:0}
+  textarea{width:100%;height:100%;min-height:260px;background:#0b0c0f;color:var(--text);border:1px solid var(--line);border-radius:4px;padding:8px;font:12px/1.4 Consolas,monospace;resize:none}
+  .bar{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;border-top:1px solid var(--line)}
+  button,label.btn{background:#22262b;color:var(--text);border:1px solid var(--line);border-radius:4px;padding:5px 10px;cursor:pointer;font:inherit}
+  button:hover,label.btn:hover{border-color:var(--accent)} button.run{background:var(--accent);color:#000;font-weight:700;border-color:var(--accent)}
+  .live{display:flex;align-items:center;gap:6px;color:var(--dim);margin-left:auto} .dot{width:9px;height:9px;border-radius:50%;background:var(--dim)} .dot.on{background:var(--good);box-shadow:0 0 6px var(--good)}
+  .step{border:1px solid var(--line);border-radius:5px;padding:7px 10px;margin-bottom:8px;background:#14171b}
+  .step b{color:var(--accent)} .step .t{font-weight:600;margin-bottom:3px}
+  .ok{color:var(--good)} .small{color:var(--dim);font-size:11.5px}
+  table{border-collapse:collapse;width:100%;font-size:11.5px} td,th{padding:1px 6px;text-align:left;border-bottom:1px solid #20242a;white-space:nowrap} th{color:var(--dim);font-weight:500}
+  td.r{text-align:right;font-family:Consolas,monospace} .meter{width:70px;height:7px;background:#23272d;border-radius:3px;overflow:hidden;display:inline-block;vertical-align:middle}
+  .meter i{display:block;height:100%;background:var(--accent)}
+  .scroll{max-height:372px;overflow:auto;border:1px solid #20242a;border-radius:4px}
+  .q{display:grid;grid-template-columns:150px 1fr 54px;gap:6px;align-items:center;margin:2px 0;font-size:12px} .q .b{height:9px;background:#23272d;border-radius:3px;overflow:hidden} .q .b i{display:block;height:100%;background:var(--good)}
+  .q.first{font-weight:700}
+  .headline{font-size:20px;font-weight:700;padding:8px 10px;border-radius:6px;background:#0f2a14;border:1px solid #1f5a2b;color:var(--good);margin-bottom:8px;text-align:center}
+  .headline.err{background:#2d1114;border-color:#7a2530;color:var(--bad)}
+  pre{margin:0;font:12px/1.45 Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+  .k{color:var(--key)} .s{color:var(--str)} .n{color:var(--num)} .bo{color:var(--bool)}
+  .note{font-size:11px;color:var(--dim);padding:6px 12px;border-top:1px solid var(--line)}
+  .badge{font-size:11px;font-weight:600;border-radius:10px;padding:1px 8px;background:#26303d;color:#9ec1ff;margin-left:auto}
+  @media (max-width:900px){.wrap{grid-template-columns:1fr;grid-auto-rows:min-content;overflow:auto}.arrow{display:none}.col{margin-bottom:8px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="col">
+    <h2><span class="num">1</span> INPUT <span class="small">JSON request</span><span class="badge" id="srcBadge">...</span></h2>
+    <div class="body"><textarea id="inp" spellcheck="false" aria-label="input JSON"></textarea></div>
+    <div class="bar">
+      <label class="btn">Upload .json<input type="file" id="file" accept=".json,application/json" hidden></label>
+      <button id="bExample">Example</button>
+      <button id="bLatest">Latest live request</button>
+      <button class="run" id="bRun">Run</button>
+      <span class="live"><span class="dot" id="dot"></span><label><input type="checkbox" id="follow" checked> follow live replay</label></span>
+    </div>
+    <div class="note">19 raw numbers per cache miss. Paste, edit or upload your own JSON (drag a file onto the box), then press Run.</div>
+  </section>
+  <div class="arrow">&#10140;</div>
+  <section class="col">
+    <h2><span class="num">2</span> PROCESS <span class="small">what the model does with this request</span></h2>
+    <div class="body" id="proc"><div class="small">Waiting for a request ...</div></div>
+  </section>
+  <div class="arrow">&#10140;</div>
+  <section class="col">
+    <h2><span class="num">3</span> OUTPUT <span class="small">JSON response</span></h2>
+    <div class="body"><div id="head" class="headline">...</div><pre id="out"></pre></div>
+    <div class="note">Research prototype. In the evaluation this model did <b>not</b> beat the strong simple rule (S3-FIFO, 1 h TTL); see the charts below.</div>
+  </section>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let followTimer = null, lastLiveId = null;
+
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function hl(obj){
+  const t = esc(JSON.stringify(obj, null, 2));
+  return t.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, m => {
+    let c = "n"; if (/^"/.test(m)) c = /:$/.test(m) ? "k" : "s"; else if (/true|false|null/.test(m)) c = "bo";
+    return '<span class="' + c + '">' + m + '</span>';
+  });
+}
+const fmt = v => Math.abs(v) >= 1000 ? v.toFixed(0) : (Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(3).replace(/\.?0+$/, ""));
+
+function render(resp){
+  const o = Object.assign({}, resp); const proc = o.process; delete o.process;
+  $("out").innerHTML = hl(o);
+  const h = $("head");
+  if (resp.ok){
+    const d = resp.decision; h.className = "headline";
+    h.textContent = d.placement + "  ·  " + d.ttl_seconds + " s  ·  " + d.eviction_priority + " priority";
+  } else { h.className = "headline err"; h.textContent = "Rejected: input is not valid"; }
+  if (!resp.ok || !proc){ $("proc").innerHTML = '<div class="step"><div class="t">' + (resp.ok ? "No process details" : "Step 1 failed") +
+      '</div><div class="small">' + esc(resp.error || "") + '</div></div>'; return; }
+  const rows = proc.step2_scale.map(r => '<tr title="' + esc(r.meaning) + '"><td>' + r.feature + '</td><td class="r">' + fmt(r.raw) + '</td><td class="r">' +
+      r.scaled.toFixed(3) + '</td><td><span class="meter"><i style="width:' + Math.round(Math.abs(r.scaled) * 100) + '%"></i></span></td></tr>').join("");
+  const top = proc.step3_score.top5, lo = proc.step3_score.lowest, hi = proc.step3_score.highest, span = Math.max(hi - lo, 1e-9);
+  const q = top.map((t, i) => '<div class="q' + (i ? "" : " first") + '"><span>' + t.placement + " / " + t.ttl_seconds + " s / " + t.eviction_priority +
+      '</span><span class="b"><i style="width:' + Math.max(4, Math.round(100 * (t.q_score - lo) / span)) + '%"></i></span><span>' + t.q_score.toFixed(3) + '</span></div>').join("");
+  $("proc").innerHTML =
+    '<div class="step"><div class="t"><b>A</b> Check the input <span class="ok">✓</span></div><div class="small">' + esc(proc.step1_check) + '</div></div>' +
+    '<div class="step"><div class="t"><b>B</b> Scale every raw value to a 0-1 range (what the network can read)</div><div class="scroll"><table><tr><th>field</th><th>raw</th><th>scaled</th><th></th></tr>' + rows + '</table></div></div>' +
+    '<div class="step"><div class="t"><b>C</b> The neural network scores all ' + proc.step3_score.n_actions_scored + ' actions (top 5 shown)</div>' + q + '</div>' +
+    '<div class="step"><div class="t"><b>D</b> Pick the highest score and translate it</div><div class="small">' + esc(proc.step4_decode) + '</div></div>';
+}
+
+async function run(){
+  let body;
+  try { const o = JSON.parse($("inp").value); if (o && !Array.isArray(o) && typeof o === "object") o.explain = true; body = JSON.stringify(o); }
+  catch (e) { body = $("inp").value; }
+  const r = await fetch("/decide", {method: "POST", body: body, headers: {"Content-Type": "application/json"}});
+  let resp = await r.json(); if (Array.isArray(resp)) resp = resp[0];
+  render(resp);
+}
+
+async function loadLatest(runAfter){
+  const j = await (await fetch("/api/latest")).json();
+  $("srcBadge").textContent = (j.info && j.info.data_source ? j.info.data_source : "demo") + (j.live ? " · live" : " · example");
+  const id = j.request && j.request.request_id;
+  if (id !== lastLiveId || !runAfter){ lastLiveId = id; $("inp").value = JSON.stringify(j.request, null, 2); if (runAfter) await run(); }
+}
+function setFollow(on){
+  $("follow").checked = on; $("dot").className = "dot" + (on ? " on" : "");
+  clearInterval(followTimer); followTimer = on ? setInterval(() => loadLatest(true).catch(() => {}), 3000) : null;
+}
+$("follow").onchange = e => { setFollow(e.target.checked); if (e.target.checked) loadLatest(true); };
+$("bRun").onclick = () => { setFollow(false); run(); };
+$("bLatest").onclick = async () => { await loadLatest(true); };
+$("bExample").onclick = async () => { setFollow(false); const j = await (await fetch("/api/example")).json(); $("inp").value = JSON.stringify(j, null, 2); run(); };
+$("inp").addEventListener("input", () => setFollow(false));
+function readFile(f){ if (!f) return; const rd = new FileReader(); rd.onload = () => { setFollow(false); $("inp").value = rd.result; run(); }; rd.readAsText(f); }
+$("file").onchange = e => readFile(e.target.files[0]);
+$("inp").addEventListener("dragover", e => e.preventDefault());
+$("inp").addEventListener("drop", e => { e.preventDefault(); readFile(e.dataTransfer.files[0]); });
+loadLatest(true).then(() => setFollow(true)).catch(e => { $("out").textContent = "Cannot reach the server: " + e; });
+</script>
+</body>
+</html>

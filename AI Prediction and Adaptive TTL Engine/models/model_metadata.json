@@ -1,0 +1,38 @@
+{
+  "version": "2",
+  "mode": "global_shared",
+  "generated_at": "2026-10-19T09:59:53.179567Z",
+  "models": [
+    {
+      "key": "global",
+      "safe_key": "global",
+      "n_keys": 10,
+      "keys": [
+        "twitter:key:1",
+        "twitter:key:10",
+        "twitter:key:2",
+        "twitter:key:3",
+        "twitter:key:4",
+        "twitter:key:5",
+        "twitter:key:6",
+        "twitter:key:7",
+        "twitter:key:8",
+        "twitter:key:9"
+      ],
+      "n_features": 6,
+      "feature_cols": [
+        "request_count",
+        "hour_sin",
+        "hour_cos",
+        "dow_sin",
+        "dow_cos",
+        "key_label"
+      ],
+      "lstm_rmse": 1.3807,
+      "arima_rmse": 82.8492,
+      "selected_model": "LSTM",
+      "winner_rmse": 1.3807,
+      "trained_at": "2026-10-19T09:59:53.175739Z"
+    }
+  ]
+}

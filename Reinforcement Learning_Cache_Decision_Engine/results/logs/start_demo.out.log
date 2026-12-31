@@ -1,0 +1,6 @@
+Starting demo: REAL Twitter cluster 52, 5.7 h sample, speed x30
+Waiting for the replay to start (about 20-40 s) ...
+Waiting for Grafana ...
+READY: http://localhost:3000/d/rl-cache-live/rl-cache-decision-engine-presentation?orgId=1&refresh=2s&from=now-3m&to=now
+Technical backup dashboard: http://localhost:3000/d/rl-cache-tech
+Stop everything with:  powershell -ExecutionPolicy Bypass -File live\stop_demo.ps1

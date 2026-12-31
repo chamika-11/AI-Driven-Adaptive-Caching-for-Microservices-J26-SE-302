@@ -1,0 +1,25 @@
+{
+  "request_id": "r-000123",
+  "key": "q:q:1:8WTwl7huJeQ",
+  "features": {
+    "log_recency_1": 20.0,
+    "log_recency_2": 95.0,
+    "count_10": 1,
+    "count_100": 4,
+    "count_1000": 12,
+    "edc": 0.8,
+    "size": 537,
+    "backend_latency": 8.0,
+    "predicted_ttl": 600,
+    "volatility": 0.12,
+    "utilisation": 0.91,
+    "hit_ratio": 0.78,
+    "request_rate": 174.0,
+    "rate_cov_10s": 0.3,
+    "rate_cov_300s": 0.45,
+    "top10_share": 0.22,
+    "invalidation_rate": 0.01,
+    "backend_load": 0.2,
+    "hot_key_flag": 0
+  }
+}

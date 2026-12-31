@@ -1,0 +1,40 @@
+{
+  "name": "@component4/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backend API for Component 4 — Event Intelligence & Context-Aware Feature Engineering",
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc --build",
+    "start": "node dist/index.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:unit": "vitest run --exclude **/integration/**",
+    "test:integration": "vitest run tests/integration",
+    "clean": "rimraf dist *.tsbuildinfo",
+    "lint": "eslint src/"
+  },
+  "dependencies": {
+    "cors": "~2.8.5",
+    "dotenv": "~16.4.5",
+    "express": "~4.21.1",
+    "helmet": "~8.0.0",
+    "mongoose": "~8.8.2",
+    "node-ical": "^0.27.3",
+    "zod": "~3.23.8"
+  },
+  "devDependencies": {
+    "@component4/shared": "*",
+    "@types/cors": "~2.8.17",
+    "@types/express": "~5.0.0",
+    "@types/node": "~22.7.5",
+    "@types/supertest": "~6.0.2",
+    "rimraf": "~6.0.1",
+    "supertest": "~7.0.0",
+    "tsx": "~4.19.1",
+    "typescript": "~5.6.3",
+    "vitest": "~2.1.3"
+  }
+}

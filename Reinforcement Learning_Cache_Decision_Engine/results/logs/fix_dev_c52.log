@@ -1,0 +1,56 @@
+train seed 130 dqn:bandit@s3fifo+fix19: +1 rows (447s)
+train seed 130 dqn:main@s3fifo+fix19: +1 rows (452s)
+train seed 130 dqn:main@s3fifo+fix15: +1 rows (454s)
+train seed 130 dqn:bandit@s3fifo+fix15: +1 rows (851s)
+train seed 131 dqn:main@s3fifo+fix19: +1 rows (860s)
+train seed 131 dqn:bandit@s3fifo+fix19: +1 rows (861s)
+train seed 132 dqn:main@s3fifo+fix19: +1 rows (1245s)
+train seed 131 dqn:bandit@s3fifo+fix15: +1 rows (1246s)
+train seed 131 dqn:main@s3fifo+fix15: +1 rows (1246s)
+train seed 132 dqn:bandit@s3fifo+fix19: +1 rows (1707s)
+train seed 132 dqn:bandit@s3fifo+fix15: +1 rows (1711s)
+train seed 132 dqn:main@s3fifo+fix15: +1 rows (1717s)
+train seed 133 dqn:main@s3fifo+fix19: +1 rows (2191s)
+train seed 133 dqn:bandit@s3fifo+fix19: +1 rows (2195s)
+train seed 133 dqn:main@s3fifo+fix15: +1 rows (2200s)
+train seed 133 dqn:bandit@s3fifo+fix15: +1 rows (2651s)
+train seed 134 dqn:main@s3fifo+fix19: +1 rows (2662s)
+train seed 134 dqn:bandit@s3fifo+fix19: +1 rows (2668s)
+refs seed 130 refs: +11 rows (2730s)
+refs seed 131 refs: +11 rows (2787s)
+refs seed 132 refs: +11 rows (2828s)
+refs seed 133 refs: +11 rows (2868s)
+refs seed 134 refs: +11 rows (2919s)
+train seed 134 dqn:main@s3fifo+fix15: +1 rows (3071s)
+train seed 134 dqn:bandit@s3fifo+fix15: +1 rows (3079s)
+wrote 75 new rows to results\dqn_fix_dev_c52.csv in 3079s
+
+## Addendum M12, dqn_fix_dev_c52.csv: paired dU on the validation slice, reference evict:s3fifo/redis/3600s
+arm                             n   mean dU                95% CI   pos  p(sign-flip)  fullness
+dqn:main@s3fifo+fix19           5   -0.0570    [-0.0781, -0.0359]   0/5        1.0000     0.677
+dqn:bandit@s3fifo+fix19         5   -0.0462    [-0.0751, -0.0224]   0/5        1.0000     0.939
+dqn:main@s3fifo+fix15           5   -0.0744    [-0.1004, -0.0539]   0/5        1.0000     0.513
+dqn:bandit@s3fifo+fix15         5   -0.0425    [-0.0730, -0.0120]   1/5        0.9693     0.935
+  dqn:bandit@s3fifo+fix15: F1 fail (Holm no), F2 True
+  dqn:main@s3fifo+fix19: F1 fail (Holm no), F2 False
+  dqn:bandit@s3fifo+fix19: F1 fail (Holm no), F2 True
+  dqn:main@s3fifo+fix15: F1 fail (Holm no), F2 False
+  F3 dqn: U(15 inputs) - U(19 inputs) = -0.0173 [-0.0428, 0.0115] -> keep 19
+  F3 dqn_bandit: U(15 inputs) - U(19 inputs) = +0.0036 [-0.0257, 0.0330] -> keep 19
+
+context, seed means (U / OHR / stale%):
+  dqn:bandit@s3fifo+fix15             1.2126  0.8545  23.185
+  dqn:bandit@s3fifo+fix19             1.2089  0.8571  26.067
+  dqn:main@s3fifo+fix15               1.1808  0.8156  22.053
+  dqn:main@s3fifo+fix19               1.1981  0.8372  20.323
+  evict:s3fifo/both/120s              1.1518  0.8087  12.957
+  evict:s3fifo/both/30s               1.1196  0.7446   8.695
+  evict:s3fifo/both/3600s             1.2311  0.8589  28.456
+  evict:s3fifo/both/600s              1.1700  0.8440  18.723
+  evict:s3fifo/redis/120s             1.1858  0.7933   5.733
+  evict:s3fifo/redis/30s              1.1141  0.7285   3.832
+  evict:s3fifo/redis/3600s            1.2551  0.8417  11.364
+  evict:s3fifo/redis/600s             1.2208  0.8263   8.400
+  fixed:redis/3600s/normal            1.2302  0.8212  11.323
+  place_size:p25@s3fifo               1.1534  0.8335  18.168
+  random:45                           1.2014  0.8243  15.952
