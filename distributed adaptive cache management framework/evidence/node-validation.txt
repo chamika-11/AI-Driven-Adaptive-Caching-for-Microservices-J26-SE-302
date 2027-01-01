@@ -1,0 +1,10 @@
+ Container adaptive-cache-postgres-1  Running
+{
+  "checked": 250,
+  "fresh": 250,
+  "stale": 0,
+  "indeterminate": 0,
+  "errors": 0,
+  "validationDatabaseReads": 250,
+  "staleRate": 0
+}

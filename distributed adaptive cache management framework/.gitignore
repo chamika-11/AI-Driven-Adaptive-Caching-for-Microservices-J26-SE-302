@@ -5,3 +5,9 @@ results/
 .env
 *.exe
 *.log
+
+# Node.js migration outputs
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo

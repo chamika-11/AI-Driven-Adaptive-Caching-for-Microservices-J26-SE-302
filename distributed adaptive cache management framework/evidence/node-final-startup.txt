@@ -1,0 +1,227 @@
+ Service workflow  Building
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [workflow internal] load build definition from Dockerfile
+#1 transferring dockerfile: 867B 0.0s done
+#1 DONE 0.0s
+
+#2 [workflow internal] load metadata for docker.io/library/node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5
+#2 DONE 0.0s
+
+#3 [workflow internal] load .dockerignore
+#3 transferring context: 117B done
+#3 DONE 0.0s
+
+#4 [workflow internal] load build context
+#4 DONE 0.0s
+
+#5 [workflow build 1/7] FROM docker.io/library/node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5
+#5 resolve docker.io/library/node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5 0.0s done
+#5 DONE 0.0s
+
+#4 [workflow internal] load build context
+#4 transferring context: 629B 0.0s done
+#4 DONE 0.0s
+
+#6 [workflow build 4/7] RUN npm ci
+#6 CACHED
+
+#7 [workflow build 6/7] COPY test ./test
+#7 CACHED
+
+#8 [workflow build 5/7] COPY src ./src
+#8 CACHED
+
+#9 [workflow build 2/7] WORKDIR /opt/adaptive-cache
+#9 CACHED
+
+#10 [workflow build 3/7] COPY package*.json tsconfig.json ./
+#10 CACHED
+
+#11 [workflow build 7/7] RUN npm run build
+#11 CACHED
+
+#12 [workflow runtime 3/6] COPY package*.json ./
+#12 CACHED
+
+#13 [workflow runtime 4/6] RUN npm ci --omit=dev && npm cache clean --force
+#13 CACHED
+
+#14 [workflow runtime 5/6] COPY --from=build /opt/adaptive-cache/dist/src ./dist/src
+#14 DONE 0.0s
+
+#15 [workflow runtime 6/6] RUN set -eu; for name in app sidecar workflow data load validate smoke; do     printf '#!/bin/sh\nexec node /opt/adaptive-cache/dist/src/main.js %s "$@"\n' "$name" > "/$name";     chmod +x "/$name"; done
+#15 DONE 0.3s
+
+#16 [workflow] exporting to image
+#16 exporting layers 0.1s done
+#16 exporting manifest sha256:c1dbaa1917cdfa3f4b7184d2156799fde2a967f2d0e5a3aeaed221eee8cab993 0.0s done
+#16 exporting config sha256:e075c9bf88369b67ad6a56dfc6dfbadadb964a339d1eff264085bda0a02e8c75 0.0s done
+#16 exporting attestation manifest sha256:a8608ce36518f4bfb08d45de8e00597749b5aa8d13d48d580b1ac53f84205c2f 0.1s done
+#16 exporting manifest list sha256:1208f62f06634a5f02b1e900852f6704eed1671a4ce8d1b968d6e09aecd9f404
+#16 exporting manifest list sha256:1208f62f06634a5f02b1e900852f6704eed1671a4ce8d1b968d6e09aecd9f404 0.0s done
+#16 naming to docker.io/library/adaptive-cache:node done
+#16 unpacking to docker.io/library/adaptive-cache:node 0.1s done
+#16 DONE 0.3s
+
+#17 [workflow] resolving provenance for metadata file
+ Service workflow  Built
+ Service sidecar  Building
+#17 DONE 0.0s
+
+#18 [sidecar internal] load build definition from Dockerfile
+#18 transferring dockerfile: 867B done
+#18 DONE 0.0s
+
+#2 [sidecar internal] load metadata for docker.io/library/node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5
+#2 DONE 0.1s
+
+#19 [sidecar internal] load .dockerignore
+#19 transferring context: 117B done
+#19 DONE 0.0s
+
+#20 [sidecar internal] load build context
+#20 DONE 0.0s
+
+#5 [sidecar build 1/7] FROM docker.io/library/node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5
+#5 resolve docker.io/library/node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5 0.0s done
+#5 DONE 0.1s
+
+#20 [sidecar internal] load build context
+#20 transferring context: 629B 0.0s done
+#20 DONE 0.0s
+
+#21 [sidecar runtime 5/6] COPY --from=build /opt/adaptive-cache/dist/src ./dist/src
+#21 CACHED
+
+#22 [sidecar build 3/7] COPY package*.json tsconfig.json ./
+#22 CACHED
+
+#9 [sidecar build 2/7] WORKDIR /opt/adaptive-cache
+#9 CACHED
+
+#23 [sidecar runtime 4/6] RUN npm ci --omit=dev && npm cache clean --force
+#23 CACHED
+
+#24 [sidecar build 5/7] COPY src ./src
+#24 CACHED
+
+#25 [sidecar build 7/7] RUN npm run build
+#25 CACHED
+
+#26 [sidecar runtime 3/6] COPY package*.json ./
+#26 CACHED
+
+#27 [sidecar build 4/7] RUN npm ci
+#27 CACHED
+
+#28 [sidecar build 6/7] COPY test ./test
+#28 CACHED
+
+#29 [sidecar runtime 6/6] RUN set -eu; for name in app sidecar workflow data load validate smoke; do     printf '#!/bin/sh\nexec node /opt/adaptive-cache/dist/src/main.js %s "$@"\n' "$name" > "/$name";     chmod +x "/$name"; done
+#29 CACHED
+
+#30 [sidecar] exporting to image
+#30 exporting layers done
+#30 exporting manifest sha256:7d96b1faef18228a16c4eefad68584d7c6171e57224ab574b82033be0da0c60e 0.0s done
+#30 exporting config sha256:79bea811e01c2638f997a869c3aca88990015596615ae09f54c58b11d4fee10f 0.0s done
+#30 exporting attestation manifest sha256:646c603aa5b9b136472a4691e3f3785dada16f781f1720a9d8ebfc9494d73d49 0.0s done
+#30 exporting manifest list sha256:3df6a0661bbc1d0a0dc0be4dd39a5fbbb302a6fd96645710e967a21f4fdf8e14
+#30 exporting manifest list sha256:3df6a0661bbc1d0a0dc0be4dd39a5fbbb302a6fd96645710e967a21f4fdf8e14 0.0s done
+#30 naming to docker.io/library/adaptive-cache:node done
+#30 unpacking to docker.io/library/adaptive-cache:node 0.0s done
+#30 DONE 0.1s
+
+#31 [sidecar] resolving provenance for metadata file
+ Service sidecar  Built
+ Service app  Building
+#31 DONE 0.0s
+
+#32 [app internal] load build definition from Dockerfile
+#32 transferring dockerfile: 867B done
+#32 DONE 0.0s
+
+#2 [app internal] load metadata for docker.io/library/node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5
+#2 DONE 0.1s
+
+#33 [app internal] load .dockerignore
+#33 transferring context: 117B 0.0s done
+#33 DONE 0.0s
+
+#34 [app internal] load build context
+#34 DONE 0.0s
+
+#5 [app build 1/7] FROM docker.io/library/node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5
+#5 resolve docker.io/library/node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5 0.0s done
+#5 DONE 0.1s
+
+#34 [app internal] load build context
+#34 transferring context: 629B 0.0s done
+#34 DONE 0.0s
+
+#35 [app runtime 4/6] RUN npm ci --omit=dev && npm cache clean --force
+#35 CACHED
+
+#36 [app build 5/7] COPY src ./src
+#36 CACHED
+
+#37 [app build 4/7] RUN npm ci
+#37 CACHED
+
+#38 [app build 6/7] COPY test ./test
+#38 CACHED
+
+#39 [app runtime 5/6] COPY --from=build /opt/adaptive-cache/dist/src ./dist/src
+#39 CACHED
+
+#9 [app build 2/7] WORKDIR /opt/adaptive-cache
+#9 CACHED
+
+#40 [app runtime 3/6] COPY package*.json ./
+#40 CACHED
+
+#41 [app build 3/7] COPY package*.json tsconfig.json ./
+#41 CACHED
+
+#42 [app build 7/7] RUN npm run build
+#42 CACHED
+
+#43 [app runtime 6/6] RUN set -eu; for name in app sidecar workflow data load validate smoke; do     printf '#!/bin/sh\nexec node /opt/adaptive-cache/dist/src/main.js %s "$@"\n' "$name" > "/$name";     chmod +x "/$name"; done
+#43 CACHED
+
+#44 [app] exporting to image
+#44 exporting layers done
+#44 exporting manifest sha256:ae6e61a973e3dbab7e6c0929b7d3de7eced47f15130dccbbed02ab997d75661d 0.0s done
+#44 exporting config sha256:f7e120c76d113820967245b1bf789f81907fb0dae9ea7f726b61ecb74ecdbd86 0.0s done
+#44 exporting attestation manifest sha256:65994146cc2e8d19b77b90b1d1e208361adf6ad46e68db0bfae01a1a24b3b342 0.0s done
+#44 exporting manifest list sha256:00aadc07a547bd88ba01f00be1335481833c0ec4cd117419ae58742c90a3a985
+#44 exporting manifest list sha256:00aadc07a547bd88ba01f00be1335481833c0ec4cd117419ae58742c90a3a985 0.0s done
+#44 naming to docker.io/library/adaptive-cache:node done
+#44 unpacking to docker.io/library/adaptive-cache:node 0.0s done
+#44 DONE 0.1s
+
+#45 [app] resolving provenance for metadata file
+ Service app  Built
+#45 DONE 0.0s
+ Container adaptive-cache-redis-1  Running
+ Container adaptive-cache-postgres-1  Running
+ Container adaptive-cache-sidecar-1  Stopping
+ Container adaptive-cache-sidecar-1  Stopped
+ Container adaptive-cache-workflow-1  Recreate
+ Container adaptive-cache-workflow-1  Recreated
+ Container adaptive-cache-app-1  Stopping
+ Container adaptive-cache-app-1  Stopped
+ Container adaptive-cache-sidecar-1  Recreate
+ Container adaptive-cache-sidecar-1  Recreated
+ Container adaptive-cache-app-1  Recreate
+ Container adaptive-cache-app-1  Recreated
+ Container adaptive-cache-workflow-1  Starting
+ Container adaptive-cache-workflow-1  Started
+ Container adaptive-cache-redis-1  Waiting
+ Container adaptive-cache-redis-1  Healthy
+ Container adaptive-cache-sidecar-1  Starting
+ Container adaptive-cache-sidecar-1  Started
+ Container adaptive-cache-postgres-1  Waiting
+ Container adaptive-cache-postgres-1  Healthy
+ Container adaptive-cache-app-1  Starting
+ Container adaptive-cache-app-1  Started

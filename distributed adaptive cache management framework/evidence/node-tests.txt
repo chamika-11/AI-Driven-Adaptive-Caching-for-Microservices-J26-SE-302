@@ -1,0 +1,108 @@
+ Container adaptive-cache-postgres-1  Running
+ Container adaptive-cache-redis-1  Running
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [verify internal] load build definition from Dockerfile
+#1 transferring dockerfile: 867B 0.0s done
+#1 DONE 0.0s
+
+#2 [verify internal] load metadata for docker.io/library/node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5
+#2 DONE 0.0s
+
+#3 [verify internal] load .dockerignore
+#3 transferring context: 117B done
+#3 DONE 0.0s
+
+#4 [verify internal] load build context
+#4 DONE 0.0s
+
+#5 [verify build 1/7] FROM docker.io/library/node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5
+#5 resolve docker.io/library/node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5
+#5 resolve docker.io/library/node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5 0.0s done
+#5 DONE 0.1s
+
+#4 [verify internal] load build context
+#4 transferring context: 27.34kB 0.0s done
+#4 DONE 0.0s
+
+#6 [verify build 2/7] WORKDIR /opt/adaptive-cache
+#6 CACHED
+
+#7 [verify build 3/7] COPY package*.json tsconfig.json ./
+#7 CACHED
+
+#8 [verify build 4/7] RUN npm ci
+#8 CACHED
+
+#9 [verify build 5/7] COPY src ./src
+#9 DONE 0.0s
+
+#10 [verify build 6/7] COPY test ./test
+#10 DONE 0.1s
+
+#11 [verify build 7/7] RUN npm run build
+#11 0.486 
+#11 0.486 > adaptive-cache@1.0.0 build
+#11 0.486 > tsc -p tsconfig.json
+#11 0.486 
+#11 DONE 2.3s
+
+#12 [verify] exporting to image
+#12 exporting layers
+#12 exporting layers 0.2s done
+#12 exporting manifest sha256:d535cce50e7951b7c32a3dfe3b17551fc543bf5f7bed006d9444f11debad612e 0.0s done
+#12 exporting config sha256:2a19ae3330c1f53b586b7dd85a88c00f2a2fd06b216a0acac3c8f4411ccb5940 0.0s done
+#12 exporting attestation manifest sha256:deb3f1fb2f0f9246da27ff328afe890c3cd85a8884ce284672d3e57bc5686724 0.0s done
+#12 exporting manifest list sha256:de93543644d209821f3514f1bc57d2b877fb6e066b3e5943a51aed73508e969f 0.0s done
+#12 naming to docker.io/library/adaptive-cache:node-test done
+#12 unpacking to docker.io/library/adaptive-cache:node-test 0.1s done
+#12 DONE 0.4s
+
+#13 [verify] resolving provenance for metadata file
+#13 DONE 0.0s
+
+> adaptive-cache@1.0.0 test
+> npm run build && node --test dist/test/system.test.js
+
+
+> adaptive-cache@1.0.0 build
+> tsc -p tsconfig.json
+
+✔ configuration and strict JSON reject invalid TTL, fractional version and unknown fields (8.419704ms)
+✔ local, Redis promotion and expiry preserve original fetch timestamp (6.802736ms)
+✔ LRU capacity and policy expiry fall back to default (10.840186ms)
+✔ older fills and stale CAS cannot replace newer data (6.627581ms)
+analysis failed GET:/products/:id:1 TypeError: fetch failed
+✔ singleflight shares overlapping work and clears failed operations (35.116332ms)
+✔ mock calculations use defaults, linear history and update cap (1.490756ms)
+analysis failed GET:/products/:id:2 TypeError: fetch failed
+analysis failed GET:/products/:id:3 TypeError: fetch failed
+✔ count/timer batches retain bounded prior history and fills are not accesses (39.076325ms)
+analysis failed GET:/products/:id:1 AbortError: This operation was aborted
+policy applied job-2 keys 1
+✔ saturated queue drops batches and closes within deadline (66.332634ms)
+✔ invalid response rejects whole list; older sequences cannot overwrite (4.209027ms)
+policy applied GET:/products/:id:1 keys 1
+policy applied GET:/products/:id:2 keys 1
+✔ HTTP app sidecar workflow end-to-end; slow inference stays off request path (492.60715ms)
+✔ app falls back to DB during sidecar outage and coalesces misses (114.070093ms)
+✔ workflow failure modes and malformed JSON return errors (22.536254ms)
+✔ freshness excludes later updates and seeded scenarios are reproducible (1.096643ms)
+✔ real Redis version/CAS and PostgreSQL adapter (49.753662ms)
+policy applied GET:/products/:id:1 keys 1
+policy applied GET:/products/:id:2 keys 1
+policy applied GET:/products/:id:3 keys 1
+policy applied GET:/products/:id:4 keys 1
+analysis failed GET:/products/:id:5 TypeError: fetch failed
+✔ real dependencies: HTTP miss, Redis promotion, policy, expiry and AI outage (2280.756228ms)
+policy applied GET:/products/:id:1 keys 1
+✔ worker retries failed HTTP calls then applies the valid response (165.770435ms)
+✔ canceling first caller does not cancel a shared database fetch (126.224934ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3765.267395

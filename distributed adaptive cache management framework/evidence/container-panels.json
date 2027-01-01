@@ -1,0 +1,52 @@
+[
+  {
+    "panel": "Product requests / second",
+    "status": "success",
+    "series": 1
+  },
+  {
+    "panel": "Workflow calls / second",
+    "status": "success",
+    "series": 1
+  },
+  {
+    "panel": "Waiting jobs",
+    "status": "success",
+    "series": 1
+  },
+  {
+    "panel": "Active workflow workers",
+    "status": "success",
+    "series": 1
+  },
+  {
+    "panel": "Peak waiting jobs since sidecar start",
+    "status": "success",
+    "series": 1
+  },
+  {
+    "panel": "Queue capacity",
+    "status": "success",
+    "series": 1
+  },
+  {
+    "panel": "Oldest waiting job (seconds)",
+    "status": "success",
+    "series": 1
+  },
+  {
+    "panel": "Dropped batches (total)",
+    "status": "success",
+    "series": 1
+  },
+  {
+    "panel": "Sidecar lookups by tier / second",
+    "status": "success",
+    "series": 2
+  },
+  {
+    "panel": "Batches created / second",
+    "status": "success",
+    "series": 1
+  }
+]

@@ -1,0 +1,33 @@
+{
+  "name": "adaptive-cache",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test dist/test/system.test.js",
+    "start": "node dist/src/main.js app",
+    "start:sidecar": "node dist/src/main.js sidecar",
+    "start:workflow": "node dist/src/main.js workflow",
+    "data": "node dist/src/main.js data",
+    "load": "node dist/src/main.js load",
+    "validate": "node dist/src/main.js validate",
+    "smoke": "node dist/src/main.js smoke",
+    "format": "prettier --write src test package.json tsconfig.json"
+  },
+  "dependencies": {
+    "ioredis": "6.0.0",
+    "pg": "8.23.1",
+    "prom-client": "15.1.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "@types/pg": "8.23.1",
+    "prettier": "3.9.10",
+    "typescript": "7.0.2"
+  }
+}
